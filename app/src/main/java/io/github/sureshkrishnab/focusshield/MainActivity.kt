@@ -4,8 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import io.github.sureshkrishnab.focusshield.navigation.FocusShieldApp
 import io.github.sureshkrishnab.focusshield.theme.FocusShieldTheme
-import io.github.sureshkrishnab.focusshield.ui.screens.StartupScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FocusShieldTheme {
-                StartupScreen()
+                FocusShieldApp()
             }
         }
     }

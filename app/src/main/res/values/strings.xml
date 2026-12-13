@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FocusShield</string>
+
+    <!-- Stage 3A Startup Screen (kept for existing test) -->
     <string name="startup_badge">Stage 3A · Basic APK</string>
     <string name="startup_title">Stay focused when tasks matter</string>
     <string name="startup_subtitle">FocusShield is installed and running on your phone. Next, we will add app signing, screenshot tests, and your task screens.</string>
@@ -9,4 +11,73 @@
     <string name="startup_theme_dark">Active theme: Dark Mode</string>
     <string name="startup_theme_light">Active theme: Light Mode</string>
     <string name="startup_shield_cd">FocusShield shield emblem</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_focus_apps">Focus Apps</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Focus Status Banner -->
+    <string name="banner_icon_cd">Focus status</string>
+    <string name="banner_active_badge">Focus Mode Active</string>
+    <string name="banner_upcoming_badge">Upcoming Focus</string>
+    <string name="banner_active_title">Focus active · %1$d min left</string>
+    <string name="banner_upcoming_title">Focus starts in %1$d min</string>
+    <string name="banner_idle_title">No active focus window</string>
+    <string name="banner_active_subtitle">Protecting focus for %1$s</string>
+    <string name="banner_upcoming_subtitle">Next protected task: %1$s</string>
+    <string name="banner_idle_subtitle">Schedule a task with Focus Mode on to block distractions automatically.</string>
+    <string name="banner_offline_chip">Offline ready · On device</string>
+
+    <!-- Tasks Screen -->
+    <string name="tasks_screen_title">Tasks</string>
+    <string name="tasks_loading">Loading your tasks…</string>
+    <string name="tasks_error_generic">Could not load your tasks. Please try again.</string>
+    <string name="tasks_section_upcoming">Upcoming (%1$d)</string>
+    <string name="tasks_section_completed">Completed (%1$d)</string>
+    <string name="tasks_empty_title">No tasks yet</string>
+    <string name="tasks_empty_subtitle">Add your first task and FocusShield will automatically block distracting apps 15 minutes before it starts.</string>
+    <string name="tasks_empty_action">Add your first task</string>
+    <string name="tasks_add_fab_cd">Add new task</string>
+
+    <!-- Task Card -->
+    <string name="task_time_duration">%1$s · %2$d min</string>
+    <string name="task_focus_badge">Focus %1$dm before</string>
+    <string name="task_focus_active_badge">Focus active</string>
+    <string name="task_mark_done_cd">Mark %1$s as done</string>
+    <string name="task_mark_undone_cd">Mark %1$s as not done</string>
+    <string name="task_delete_cd">Delete %1$s</string>
+    <string name="task_deleted_snackbar">Deleted \"%1$s\"</string>
+
+    <!-- Task Editor Bottom Sheet -->
+    <string name="editor_add_title">New Task</string>
+    <string name="editor_edit_title">Edit Task</string>
+    <string name="editor_title_label">Task name</string>
+    <string name="editor_title_placeholder">e.g., Finish SQL practice</string>
+    <string name="editor_title_error">Please enter a task name</string>
+    <string name="editor_start_time_label">Start time</string>
+    <string name="editor_start_in_15m">In 15m</string>
+    <string name="editor_start_in_1h">In 1h</string>
+    <string name="editor_start_custom">Pick time</string>
+    <string name="editor_selected_time">Selected start: %1$s</string>
+    <string name="editor_duration_label">Duration</string>
+    <string name="editor_duration_chip">%1$dm</string>
+    <string name="editor_focus_toggle_title">Auto Productivity Mode</string>
+    <string name="editor_focus_toggle_subtitle">Starts 15 min before task and ends when done</string>
+    <string name="editor_time_picker_title">Choose start time</string>
+
+    <!-- Shared Actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_retry">Try again</string>
+
+    <!-- Temporary Placeholders for Stages 4B and 4C -->
+    <string name="placeholder_focus_apps_title">Focus Apps</string>
+    <string name="placeholder_focus_apps_badge">Coming in Stage 4B</string>
+    <string name="placeholder_focus_apps_desc">Next, you will pick distracting apps like Instagram, YouTube, and OTT apps to block during focus windows.</string>
+    <string name="placeholder_settings_title">Settings</string>
+    <string name="placeholder_settings_badge">Coming in Stage 4C</string>
+    <string name="placeholder_settings_desc">Soon you will manage Focus permissions, default lead time, and app preferences here.</string>
 </resources>
