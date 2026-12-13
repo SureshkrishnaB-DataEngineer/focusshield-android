@@ -1,0 +1,24 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Signing keys & local secrets (NEVER commit these)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+local.properties
+
+# Gradle & build outputs
+.gradle/
+build/
+app/build/
+captures/
+
+# IDE & OS files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

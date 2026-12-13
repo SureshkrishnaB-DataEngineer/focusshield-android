@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusShield</string>
+    <string name="startup_badge">Stage 3A · Basic APK</string>
+    <string name="startup_title">Stay focused when tasks matter</string>
+    <string name="startup_subtitle">FocusShield is installed and running on your phone. Next, we will add app signing, screenshot tests, and your task screens.</string>
+    <string name="startup_status_title">Ready for the next build</string>
+    <string name="startup_status_body">Built with Kotlin, Jetpack Compose, and Material 3. Supports dark mode, large fonts, and screen readers.</string>
+    <string name="startup_theme_dark">Active theme: Dark Mode</string>
+    <string name="startup_theme_light">Active theme: Light Mode</string>
+    <string name="startup_shield_cd">FocusShield shield emblem</string>
+</resources>
