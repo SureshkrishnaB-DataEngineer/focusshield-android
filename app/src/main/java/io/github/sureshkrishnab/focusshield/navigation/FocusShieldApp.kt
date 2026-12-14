@@ -32,8 +32,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
+import io.github.sureshkrishnab.focusshield.repositories.InstalledFocusAppsRepository
+import io.github.sureshkrishnab.focusshield.ui.screens.FocusAppsScreen
 import io.github.sureshkrishnab.focusshield.ui.screens.PlaceholderTabScreen
 import io.github.sureshkrishnab.focusshield.ui.screens.TasksScreen
+import io.github.sureshkrishnab.focusshield.viewmodels.FocusAppsViewModel
 import io.github.sureshkrishnab.focusshield.viewmodels.TasksViewModel
 import kotlinx.coroutines.delay
 
@@ -49,13 +52,22 @@ enum class FocusDestination(
 @Composable
 fun FocusShieldApp(
     tasksViewModel: TasksViewModel = viewModel(),
+    focusAppsViewModel: FocusAppsViewModel? = null,
     enableAutoRefresh: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val uiState by tasksViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val appContext = context.applicationContext
+    val resolvedFocusAppsViewModel: FocusAppsViewModel = focusAppsViewModel ?: viewModel(
+        factory = remember(appContext) {
+            FocusAppsViewModel.factory(InstalledFocusAppsRepository(appContext))
+        }
+    )
+
+    val tasksUiState by tasksViewModel.uiState.collectAsStateWithLifecycle()
+    val focusAppsUiState by resolvedFocusAppsViewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(FocusDestination.TASKS) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
     if (enableAutoRefresh) {
         LaunchedEffect(Unit) {
@@ -66,7 +78,7 @@ fun FocusShieldApp(
         }
     }
 
-    val deletedTask = uiState.lastDeletedTask
+    val deletedTask = tasksUiState.lastDeletedTask
     LaunchedEffect(deletedTask?.id) {
         if (deletedTask != null) {
             val result = snackbarHostState.showSnackbar(
@@ -123,7 +135,7 @@ fun FocusShieldApp(
         when (selectedTab) {
             FocusDestination.TASKS -> {
                 TasksScreen(
-                    uiState = uiState,
+                    uiState = tasksUiState,
                     onAddTaskClick = { tasksViewModel.openAddSheet() },
                     onEditTaskClick = { task -> tasksViewModel.openEditSheet(task) },
                     onToggleTaskCompleted = { id -> tasksViewModel.toggleTaskCompleted(id) },
@@ -143,11 +155,20 @@ fun FocusShieldApp(
             }
 
             FocusDestination.FOCUS_APPS -> {
-                PlaceholderTabScreen(
-                    title = stringResource(R.string.placeholder_focus_apps_title),
-                    badgeText = stringResource(R.string.placeholder_focus_apps_badge),
-                    description = stringResource(R.string.placeholder_focus_apps_desc),
-                    icon = Icons.Rounded.Apps,
+                FocusAppsScreen(
+                    uiState = focusAppsUiState,
+                    onSearchQueryChange = { query ->
+                        resolvedFocusAppsViewModel.onSearchQueryChange(query)
+                    },
+                    onClearSearch = { resolvedFocusAppsViewModel.clearSearch() },
+                    onToggleBlockedOnly = { resolvedFocusAppsViewModel.toggleBlockedOnlyFilter() },
+                    onClearFilters = { resolvedFocusAppsViewModel.clearFilters() },
+                    onToggleAppBlocked = { packageName ->
+                        resolvedFocusAppsViewModel.toggleAppBlocked(packageName)
+                    },
+                    onToggleAllPopular = { resolvedFocusAppsViewModel.toggleAllPopularApps() },
+                    onOpenSettingsClick = { selectedTab = FocusDestination.SETTINGS },
+                    onRetryLoad = { resolvedFocusAppsViewModel.retryLoad() },
                     modifier = Modifier.padding(innerPadding)
                 )
             }

@@ -66,6 +66,35 @@
     <string name="editor_focus_toggle_subtitle">Starts 15 min before task and ends when done</string>
     <string name="editor_time_picker_title">Choose start time</string>
 
+    <!-- Focus Apps Screen -->
+    <string name="focus_apps_screen_title">Focus Apps</string>
+    <string name="focus_apps_loading">Loading your apps…</string>
+    <string name="focus_apps_error_generic">Could not load your installed apps. Please try again.</string>
+    <string name="focus_apps_permission_title">Blocking permissions needed</string>
+    <string name="focus_apps_permission_body">Turn on Usage Access and Display Over Other Apps in Settings so FocusShield can block selected apps during focus windows.</string>
+    <string name="focus_apps_permission_action">Open Settings</string>
+    <string name="focus_apps_summary_zero">No apps blocked during Focus</string>
+    <string name="focus_apps_summary_one">1 app blocked during Focus</string>
+    <string name="focus_apps_summary_many">%1$d apps blocked during Focus</string>
+    <string name="focus_apps_filter_blocked_only">Blocked only</string>
+    <string name="focus_apps_search_placeholder">Search installed apps…</string>
+    <string name="focus_apps_search_clear_cd">Clear search</string>
+    <string name="focus_apps_section_popular">Popular distractions (%1$d)</string>
+    <string name="focus_apps_block_all_popular">Block all popular</string>
+    <string name="focus_apps_unblock_popular">Unblock popular</string>
+    <string name="focus_apps_section_other">All other apps (%1$d)</string>
+    <string name="focus_apps_empty_title">No apps found</string>
+    <string name="focus_apps_empty_filter_subtitle">Try clearing your search or turning off the Blocked only filter.</string>
+    <string name="focus_apps_empty_all_subtitle">No launchable apps were detected on this device.</string>
+    <string name="focus_apps_clear_filters">Clear filters</string>
+    <string name="focus_app_status_blocked">Blocked in Focus</string>
+    <string name="focus_app_toggle_cd">Toggle blocking for %1$s</string>
+    <string name="focus_app_category_social">Social</string>
+    <string name="focus_app_category_video">Video &amp; OTT</string>
+    <string name="focus_app_category_games">Games</string>
+    <string name="focus_app_category_shopping">Shopping</string>
+    <string name="focus_app_category_other">Other</string>
+
     <!-- Shared Actions -->
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
@@ -73,10 +102,7 @@
     <string name="action_undo">Undo</string>
     <string name="action_retry">Try again</string>
 
-    <!-- Temporary Placeholders for Stages 4B and 4C -->
-    <string name="placeholder_focus_apps_title">Focus Apps</string>
-    <string name="placeholder_focus_apps_badge">Coming in Stage 4B</string>
-    <string name="placeholder_focus_apps_desc">Next, you will pick distracting apps like Instagram, YouTube, and OTT apps to block during focus windows.</string>
+    <!-- Temporary Placeholder for Stage 4C -->
     <string name="placeholder_settings_title">Settings</string>
     <string name="placeholder_settings_badge">Coming in Stage 4C</string>
     <string name="placeholder_settings_desc">Soon you will manage Focus permissions, default lead time, and app preferences here.</string>
