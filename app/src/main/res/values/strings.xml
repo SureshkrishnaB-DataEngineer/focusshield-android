@@ -28,6 +28,7 @@
     <string name="banner_upcoming_subtitle">Next protected task: %1$s</string>
     <string name="banner_idle_subtitle">Schedule a task with Focus Mode on to block distractions automatically.</string>
     <string name="banner_offline_chip">Offline ready · On device</string>
+    <string name="banner_active_tap_hint">Tap to open Focus Shield</string>
 
     <!-- Tasks Screen -->
     <string name="tasks_screen_title">Tasks</string>
@@ -41,7 +42,7 @@
     <string name="tasks_add_fab_cd">Add new task</string>
 
     <!-- Task Card -->
-    <string name="task_time_duration">%1$s · \%2$d min</string>
+    <string name="task_time_duration">%1$s · %2$d min</string>
     <string name="task_focus_badge">Focus %1$dm before</string>
     <string name="task_focus_active_badge">Focus active</string>
     <string name="task_mark_done_cd">Mark %1$s as done</string>
@@ -114,6 +115,9 @@
     <string name="settings_perm_status_not_granted">Not granted</string>
     <string name="settings_perm_action_grant">Grant permission</string>
     <string name="settings_perm_action_manage">Manage in Settings</string>
+    <string name="settings_preview_shield_title">Test Focus Shield</string>
+    <string name="settings_preview_shield_subtitle">Preview the full-screen blocker and try the 10-second hold Emergency Unlock.</string>
+    <string name="settings_preview_shield_action">Preview Focus Shield</string>
     <string name="settings_default_lead_title">Default Focus lead time</string>
     <string name="settings_default_lead_subtitle">How early Focus Mode activates before a new task starts.</string>
     <string name="settings_lead_chip">%1$dm before</string>
@@ -130,6 +134,31 @@
     <string name="settings_about_offline_badge">100% Offline · Data stays on device</string>
     <string name="settings_about_privacy_body">Your tasks, blocked apps, and settings are stored strictly on your phone with no account, cloud sync, or tracking.</string>
     <string name="settings_about_emergency_note">Emergency Unlock: During an active focus window, you can always hold the unlock button for 10 seconds to pause the shield if something urgent comes up.</string>
+
+    <!-- Focus Shield Screen -->
+    <string name="shield_preview_badge">Preview Mode</string>
+    <string name="shield_active_badge">Focus Shield Active</string>
+    <string name="shield_paused_badge">Emergency Pause</string>
+    <string name="shield_completed_badge">Focus Complete</string>
+    <string name="shield_exit_preview">Exit</string>
+    <string name="shield_app_paused_title">%1$s is paused</string>
+    <string name="shield_app_paused_subtitle">Stay with your task—%1$s will be waiting once your focus window ends.</string>
+    <string name="shield_active_task_label">Current Focus Task</string>
+    <string name="shield_time_remaining_label">Remaining in focus window</string>
+    <string name="shield_return_to_focus">Return to Focus</string>
+    <string name="shield_mark_task_done">Mark task done</string>
+    <string name="shield_emergency_title">Emergency Unlock</string>
+    <string name="shield_emergency_hint">Need urgent access? Press and hold for 10 seconds to pause the shield for 5 minutes.</string>
+    <string name="shield_emergency_hold_idle">Hold for 10s to pause 5 min</string>
+    <string name="shield_emergency_hold_progress">Keep holding… %1$ds</string>
+    <string name="shield_emergency_hold_cd">Press and hold for 10 seconds to pause Focus Shield for 5 minutes</string>
+    <string name="shield_pause_title">Shield paused for 5 min</string>
+    <string name="shield_pause_subtitle">%1$s is temporarily unblocked. FocusShield will protect your session again automatically when this timer ends.</string>
+    <string name="shield_pause_remaining_label">Protection resumes in</string>
+    <string name="shield_resume_focus_now">Resume Focus Now</string>
+    <string name="shield_completed_title">Focus session complete</string>
+    <string name="shield_completed_subtitle">Nice work staying focused. Your apps are now unblocked.</string>
+    <string name="shield_back_to_tasks">Back to Tasks</string>
 
     <!-- Shared Actions -->
     <string name="action_cancel">Cancel</string>

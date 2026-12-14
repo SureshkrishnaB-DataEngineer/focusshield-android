@@ -53,7 +53,8 @@ fun TasksScreen(
     modifier: Modifier = Modifier,
     defaultLeadMinutes: Int = FocusWindowCalculator.DEFAULT_LEAD_MINUTES,
     defaultDurationMinutes: Int = FocusWindowCalculator.DEFAULT_DURATION_MINUTES,
-    defaultFocusEnabled: Boolean = true
+    defaultFocusEnabled: Boolean = true,
+    onActiveBannerClick: (() -> Unit)? = null
 ) {
     when (val loadState = uiState.loadState) {
         TasksLoadState.Loading -> {
@@ -132,7 +133,8 @@ fun TasksScreen(
                 item(key = "focus_banner") {
                     FocusStatusBanner(
                         bannerState = uiState.bannerState,
-                        isOfflineMode = uiState.isOfflineMode
+                        isOfflineMode = uiState.isOfflineMode,
+                        onActiveBannerClick = onActiveBannerClick
                     )
                 }
 

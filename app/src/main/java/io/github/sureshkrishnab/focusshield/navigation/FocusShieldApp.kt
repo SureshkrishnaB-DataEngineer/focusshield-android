@@ -39,15 +39,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
 import io.github.sureshkrishnab.focusshield.models.AppThemeMode
+import io.github.sureshkrishnab.focusshield.models.FocusShieldPhase
+import io.github.sureshkrishnab.focusshield.models.FocusState
 import io.github.sureshkrishnab.focusshield.permissions.AndroidBlockingPermissionChecker
 import io.github.sureshkrishnab.focusshield.permissions.PermissionSettingsNavigator
 import io.github.sureshkrishnab.focusshield.repositories.InstalledFocusAppsRepository
 import io.github.sureshkrishnab.focusshield.repositories.SharedPreferencesSettingsRepository
 import io.github.sureshkrishnab.focusshield.theme.FocusShieldTheme
 import io.github.sureshkrishnab.focusshield.ui.screens.FocusAppsScreen
+import io.github.sureshkrishnab.focusshield.ui.screens.FocusShieldScreen
 import io.github.sureshkrishnab.focusshield.ui.screens.SettingsScreen
 import io.github.sureshkrishnab.focusshield.ui.screens.TasksScreen
 import io.github.sureshkrishnab.focusshield.viewmodels.FocusAppsViewModel
+import io.github.sureshkrishnab.focusshield.viewmodels.FocusShieldViewModel
 import io.github.sureshkrishnab.focusshield.viewmodels.SettingsViewModel
 import io.github.sureshkrishnab.focusshield.viewmodels.TasksViewModel
 import kotlinx.coroutines.delay
@@ -66,6 +70,7 @@ fun FocusShieldApp(
     tasksViewModel: TasksViewModel = viewModel(),
     focusAppsViewModel: FocusAppsViewModel? = null,
     settingsViewModel: SettingsViewModel? = null,
+    focusShieldViewModel: FocusShieldViewModel = viewModel(),
     enableAutoRefresh: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -108,9 +113,15 @@ fun FocusShieldApp(
     val tasksUiState by tasksViewModel.uiState.collectAsStateWithLifecycle()
     val focusAppsUiState by resolvedFocusAppsViewModel.uiState.collectAsStateWithLifecycle()
     val settingsUiState by resolvedSettingsViewModel.uiState.collectAsStateWithLifecycle()
+    val focusShieldUiState by focusShieldViewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableStateOf(FocusDestination.TASKS) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val sampleBlockedApp = focusAppsUiState.popularApps.firstOrNull { it.isBlocked }
+        ?: focusAppsUiState.otherApps.firstOrNull { it.isBlocked }
+        ?: focusAppsUiState.popularApps.firstOrNull()
+        ?: focusAppsUiState.otherApps.firstOrNull()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, resolvedSettingsViewModel) {
@@ -134,6 +145,18 @@ fun FocusShieldApp(
         }
     }
 
+    if (enableAutoRefresh && focusShieldUiState.isVisible) {
+        LaunchedEffect(focusShieldUiState.isVisible, focusShieldUiState.phase) {
+            while (
+                focusShieldUiState.phase == FocusShieldPhase.ACTIVE ||
+                focusShieldUiState.phase == FocusShieldPhase.PAUSED
+            ) {
+                delay(1_000L)
+                focusShieldViewModel.tickSecond()
+            }
+        }
+    }
+
     val deletedTask = tasksUiState.lastDeletedTask
     LaunchedEffect(deletedTask?.id) {
         if (deletedTask != null) {
@@ -151,115 +174,173 @@ fun FocusShieldApp(
     }
 
     val appContent: @Composable () -> Unit = {
-        Scaffold(
-            modifier = modifier,
-            containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            bottomBar = {
-                NavigationBar {
-                    FocusDestination.entries.forEach { destination ->
-                        NavigationBarItem(
-                            selected = selectedTab == destination,
-                            onClick = { selectedTab = destination },
-                            icon = {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = null
+        if (focusShieldUiState.isVisible) {
+            FocusShieldScreen(
+                uiState = focusShieldUiState,
+                onReturnToFocus = {
+                    focusShieldViewModel.closeShield()
+                    selectedTab = FocusDestination.TASKS
+                },
+                onMarkTaskDone = {
+                    val completedTaskId = focusShieldViewModel.markTaskDone()
+                    if (completedTaskId != null) {
+                        tasksViewModel.toggleTaskCompleted(completedTaskId)
+                    }
+                },
+                onHoldProgressUpdate = { elapsed ->
+                    focusShieldViewModel.updateHoldElapsed(elapsed)
+                },
+                onCancelHold = { focusShieldViewModel.cancelHold() },
+                onResumeFocusNow = { focusShieldViewModel.resumeFocusEarly() },
+                modifier = modifier
+            )
+        } else {
+            Scaffold(
+                modifier = modifier,
+                containerColor = MaterialTheme.colorScheme.background,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    NavigationBar {
+                        FocusDestination.entries.forEach { destination ->
+                            NavigationBarItem(
+                                selected = selectedTab == destination,
+                                onClick = { selectedTab = destination },
+                                icon = {
+                                    Icon(
+                                        imageVector = destination.icon,
+                                        contentDescription = null
+                                    )
+                                },
+                                label = {
+                                    Text(text = stringResource(destination.labelResId))
+                                }
+                            )
+                        }
+                    }
+                },
+                floatingActionButton = {
+                    if (selectedTab == FocusDestination.TASKS) {
+                        FloatingActionButton(
+                            onClick = { tasksViewModel.openAddSheet() },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.tasks_add_fab_cd)
+                            )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                when (selectedTab) {
+                    FocusDestination.TASKS -> {
+                        TasksScreen(
+                            uiState = tasksUiState,
+                            onAddTaskClick = { tasksViewModel.openAddSheet() },
+                            onEditTaskClick = { task -> tasksViewModel.openEditSheet(task) },
+                            onToggleTaskCompleted = { id -> tasksViewModel.toggleTaskCompleted(id) },
+                            onDeleteTask = { id -> tasksViewModel.deleteTask(id) },
+                            onDismissEditor = { tasksViewModel.closeEditorSheet() },
+                            onSaveTask = { title, startMillis, durationMinutes, isFocusEnabled ->
+                                tasksViewModel.saveTask(
+                                    title = title,
+                                    startTimeMillis = startMillis,
+                                    durationMinutes = durationMinutes,
+                                    isFocusEnabled = isFocusEnabled,
+                                    leadMinutes = settingsUiState.settings.defaultLeadMinutes
                                 )
                             },
-                            label = {
-                                Text(text = stringResource(destination.labelResId))
-                            }
+                            onRetryLoad = { tasksViewModel.retryLoad() },
+                            defaultLeadMinutes = settingsUiState.settings.defaultLeadMinutes,
+                            defaultDurationMinutes = settingsUiState.settings.defaultDurationMinutes,
+                            defaultFocusEnabled = settingsUiState.settings.autoEnableFocusForNewTasks,
+                            onActiveBannerClick = {
+                                val now = System.currentTimeMillis()
+                                val activeTask = tasksUiState.upcomingTasks.firstOrNull { task ->
+                                    !task.isCompleted &&
+                                        task.isFocusEnabled &&
+                                        task.focusStateAt(now) == FocusState.ACTIVE
+                                } ?: tasksUiState.upcomingTasks.firstOrNull { task ->
+                                    !task.isCompleted &&
+                                        task.isFocusEnabled &&
+                                        task.focusStateAt(tasksUiState.nowMillis) == FocusState.ACTIVE
+                                }
+                                if (activeTask != null) {
+                                    focusShieldViewModel.openForActiveTask(
+                                        task = activeTask,
+                                        nowMillis = now,
+                                        sampleBlockedApp = sampleBlockedApp
+                                    )
+                                } else {
+                                    focusShieldViewModel.openPreview(
+                                        sampleBlockedApp = sampleBlockedApp
+                                    )
+                                }
+                            },
+                            modifier = Modifier.padding(innerPadding)
                         )
                     }
-                }
-            },
-            floatingActionButton = {
-                if (selectedTab == FocusDestination.TASKS) {
-                    FloatingActionButton(
-                        onClick = { tasksViewModel.openAddSheet() },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.tasks_add_fab_cd)
+
+                    FocusDestination.FOCUS_APPS -> {
+                        FocusAppsScreen(
+                            uiState = focusAppsUiState.copy(
+                                permissionsState = settingsUiState.permissionsState
+                            ),
+                            onSearchQueryChange = { query ->
+                                resolvedFocusAppsViewModel.onSearchQueryChange(query)
+                            },
+                            onClearSearch = { resolvedFocusAppsViewModel.clearSearch() },
+                            onToggleBlockedOnly = { resolvedFocusAppsViewModel.toggleBlockedOnlyFilter() },
+                            onClearFilters = { resolvedFocusAppsViewModel.clearFilters() },
+                            onToggleAppBlocked = { packageName ->
+                                resolvedFocusAppsViewModel.toggleAppBlocked(packageName)
+                            },
+                            onToggleAllPopular = { resolvedFocusAppsViewModel.toggleAllPopularApps() },
+                            onOpenSettingsClick = { selectedTab = FocusDestination.SETTINGS },
+                            onRetryLoad = { resolvedFocusAppsViewModel.retryLoad() },
+                            modifier = Modifier.padding(innerPadding)
                         )
                     }
-                }
-            }
-        ) { innerPadding ->
-            when (selectedTab) {
-                FocusDestination.TASKS -> {
-                    TasksScreen(
-                        uiState = tasksUiState,
-                        onAddTaskClick = { tasksViewModel.openAddSheet() },
-                        onEditTaskClick = { task -> tasksViewModel.openEditSheet(task) },
-                        onToggleTaskCompleted = { id -> tasksViewModel.toggleTaskCompleted(id) },
-                        onDeleteTask = { id -> tasksViewModel.deleteTask(id) },
-                        onDismissEditor = { tasksViewModel.closeEditorSheet() },
-                        onSaveTask = { title, startMillis, durationMinutes, isFocusEnabled ->
-                            tasksViewModel.saveTask(
-                                title = title,
-                                startTimeMillis = startMillis,
-                                durationMinutes = durationMinutes,
-                                isFocusEnabled = isFocusEnabled,
-                                leadMinutes = settingsUiState.settings.defaultLeadMinutes
-                            )
-                        },
-                        onRetryLoad = { tasksViewModel.retryLoad() },
-                        defaultLeadMinutes = settingsUiState.settings.defaultLeadMinutes,
-                        defaultDurationMinutes = settingsUiState.settings.defaultDurationMinutes,
-                        defaultFocusEnabled = settingsUiState.settings.autoEnableFocusForNewTasks,
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
 
-                FocusDestination.FOCUS_APPS -> {
-                    FocusAppsScreen(
-                        uiState = focusAppsUiState.copy(
-                            permissionsState = settingsUiState.permissionsState
-                        ),
-                        onSearchQueryChange = { query ->
-                            resolvedFocusAppsViewModel.onSearchQueryChange(query)
-                        },
-                        onClearSearch = { resolvedFocusAppsViewModel.clearSearch() },
-                        onToggleBlockedOnly = { resolvedFocusAppsViewModel.toggleBlockedOnlyFilter() },
-                        onClearFilters = { resolvedFocusAppsViewModel.clearFilters() },
-                        onToggleAppBlocked = { packageName ->
-                            resolvedFocusAppsViewModel.toggleAppBlocked(packageName)
-                        },
-                        onToggleAllPopular = { resolvedFocusAppsViewModel.toggleAllPopularApps() },
-                        onOpenSettingsClick = { selectedTab = FocusDestination.SETTINGS },
-                        onRetryLoad = { resolvedFocusAppsViewModel.retryLoad() },
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-
-                FocusDestination.SETTINGS -> {
-                    SettingsScreen(
-                        uiState = settingsUiState,
-                        onOpenUsageAccessSettings = {
-                            PermissionSettingsNavigator.openUsageAccessSettings(context)
-                        },
-                        onOpenOverlaySettings = {
-                            PermissionSettingsNavigator.openOverlayPermissionSettings(context)
-                        },
-                        onSelectLeadMinutes = { minutes ->
-                            resolvedSettingsViewModel.setDefaultLeadMinutes(minutes)
-                        },
-                        onSelectDurationMinutes = { minutes ->
-                            resolvedSettingsViewModel.setDefaultDurationMinutes(minutes)
-                        },
-                        onToggleAutoEnableFocus = { enabled ->
-                            resolvedSettingsViewModel.setAutoEnableFocusForNewTasks(enabled)
-                        },
-                        onSelectThemeMode = { themeMode ->
-                            resolvedSettingsViewModel.setThemeMode(themeMode)
-                        },
-                        onRetryLoad = { resolvedSettingsViewModel.retryLoad() },
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    FocusDestination.SETTINGS -> {
+                        SettingsScreen(
+                            uiState = settingsUiState,
+                            onOpenUsageAccessSettings = {
+                                PermissionSettingsNavigator.openUsageAccessSettings(context)
+                            },
+                            onOpenOverlaySettings = {
+                                PermissionSettingsNavigator.openOverlayPermissionSettings(context)
+                            },
+                            onSelectLeadMinutes = { minutes ->
+                                resolvedSettingsViewModel.setDefaultLeadMinutes(minutes)
+                            },
+                            onSelectDurationMinutes = { minutes ->
+                                resolvedSettingsViewModel.setDefaultDurationMinutes(minutes)
+                            },
+                            onToggleAutoEnableFocus = { enabled ->
+                                resolvedSettingsViewModel.setAutoEnableFocusForNewTasks(enabled)
+                            },
+                            onSelectThemeMode = { themeMode ->
+                                resolvedSettingsViewModel.setThemeMode(themeMode)
+                            },
+                            onRetryLoad = { resolvedSettingsViewModel.retryLoad() },
+                            onPreviewFocusShieldClick = {
+                                val previewTaskTitle = tasksUiState.upcomingTasks.firstOrNull()?.title
+                                if (previewTaskTitle != null) {
+                                    focusShieldViewModel.openPreview(
+                                        sampleBlockedApp = sampleBlockedApp,
+                                        previewTaskTitle = previewTaskTitle
+                                    )
+                                } else {
+                                    focusShieldViewModel.openPreview(
+                                        sampleBlockedApp = sampleBlockedApp
+                                    )
+                                }
+                            },
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }

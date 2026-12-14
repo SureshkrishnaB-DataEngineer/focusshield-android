@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -67,7 +68,8 @@ fun SettingsScreen(
     onToggleAutoEnableFocus: (Boolean) -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onRetryLoad: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPreviewFocusShieldClick: () -> Unit = {}
 ) {
     when (val loadState = uiState.loadState) {
         SettingsLoadState.Loading -> {
@@ -155,6 +157,10 @@ fun SettingsScreen(
                     )
                 }
 
+                item(key = "preview_shield_card") {
+                    PreviewShieldCard(onPreviewFocusShieldClick = onPreviewFocusShieldClick)
+                }
+
                 item(key = "focus_defaults_section") {
                     SettingsSectionTitle(text = stringResource(R.string.settings_section_focus_defaults))
                 }
@@ -201,6 +207,57 @@ private fun SettingsSectionTitle(text: String) {
             .padding(top = 4.dp)
             .semantics { heading() }
     )
+}
+
+@Composable
+private fun PreviewShieldCard(
+    onPreviewFocusShieldClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.settings_preview_shield_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.settings_preview_shield_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+
+            Button(onClick = onPreviewFocusShieldClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(stringResource(R.string.settings_preview_shield_action))
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
