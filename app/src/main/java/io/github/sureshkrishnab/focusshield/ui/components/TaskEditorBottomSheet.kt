@@ -60,11 +60,15 @@ fun TaskEditorBottomSheet(
     editingTask: FocusTask?,
     nowMillis: Long,
     onDismiss: () -> Unit,
-    onSave: (title: String, startTimeMillis: Long, durationMinutes: Int, isFocusEnabled: Boolean) -> Unit
+    onSave: (title: String, startTimeMillis: Long, durationMinutes: Int, isFocusEnabled: Boolean) -> Unit,
+    defaultLeadMinutes: Int = FocusWindowCalculator.DEFAULT_LEAD_MINUTES,
+    defaultDurationMinutes: Int = FocusWindowCalculator.DEFAULT_DURATION_MINUTES,
+    defaultFocusEnabled: Boolean = true
 ) {
     val minuteMs = 60_000L
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val activeLeadMinutes = editingTask?.leadMinutes ?: defaultLeadMinutes
 
     var title by remember(editingTask?.id) {
         mutableStateOf(editingTask?.title.orEmpty())
@@ -80,13 +84,11 @@ fun TaskEditorBottomSheet(
     var selectedStartMillis by remember(editingTask?.id) {
         mutableLongStateOf(editingTask?.startTimeMillis ?: (nowMillis + 15 * minuteMs))
     }
-    var selectedDurationMinutes by remember(editingTask?.id) {
-        mutableIntStateOf(
-            editingTask?.durationMinutes ?: FocusWindowCalculator.DEFAULT_DURATION_MINUTES
-        )
+    var selectedDurationMinutes by remember(editingTask?.id, defaultDurationMinutes) {
+        mutableIntStateOf(editingTask?.durationMinutes ?: defaultDurationMinutes)
     }
-    var isFocusEnabled by remember(editingTask?.id) {
-        mutableStateOf(editingTask?.isFocusEnabled ?: true)
+    var isFocusEnabled by remember(editingTask?.id, defaultFocusEnabled) {
+        mutableStateOf(editingTask?.isFocusEnabled ?: defaultFocusEnabled)
     }
     var showTimePickerDialog by remember { mutableStateOf(false) }
 
@@ -214,7 +216,10 @@ fun TaskEditorBottomSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.editor_focus_toggle_subtitle),
+                        text = stringResource(
+                            R.string.editor_focus_toggle_subtitle,
+                            activeLeadMinutes
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

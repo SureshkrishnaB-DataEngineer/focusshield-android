@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sureshkrishnab.focusshield.R
 import io.github.sureshkrishnab.focusshield.models.FocusTask
+import io.github.sureshkrishnab.focusshield.models.FocusWindowCalculator
 import io.github.sureshkrishnab.focusshield.ui.components.FocusStatusBanner
 import io.github.sureshkrishnab.focusshield.ui.components.TaskCard
 import io.github.sureshkrishnab.focusshield.ui.components.TaskEditorBottomSheet
@@ -49,7 +50,10 @@ fun TasksScreen(
     onDismissEditor: () -> Unit,
     onSaveTask: (title: String, startTimeMillis: Long, durationMinutes: Int, isFocusEnabled: Boolean) -> Unit,
     onRetryLoad: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    defaultLeadMinutes: Int = FocusWindowCalculator.DEFAULT_LEAD_MINUTES,
+    defaultDurationMinutes: Int = FocusWindowCalculator.DEFAULT_DURATION_MINUTES,
+    defaultFocusEnabled: Boolean = true
 ) {
     when (val loadState = uiState.loadState) {
         TasksLoadState.Loading -> {
@@ -194,7 +198,10 @@ fun TasksScreen(
             editingTask = uiState.editingTask,
             nowMillis = uiState.nowMillis,
             onDismiss = onDismissEditor,
-            onSave = onSaveTask
+            onSave = onSaveTask,
+            defaultLeadMinutes = defaultLeadMinutes,
+            defaultDurationMinutes = defaultDurationMinutes,
+            defaultFocusEnabled = defaultFocusEnabled
         )
     }
 }

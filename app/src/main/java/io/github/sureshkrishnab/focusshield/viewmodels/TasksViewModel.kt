@@ -80,7 +80,8 @@ class TasksViewModel(
         title: String,
         startTimeMillis: Long,
         durationMinutes: Int,
-        isFocusEnabled: Boolean
+        isFocusEnabled: Boolean,
+        leadMinutes: Int = FocusWindowCalculator.DEFAULT_LEAD_MINUTES
     ): Boolean {
         val cleanedTitle = title.trim()
         if (cleanedTitle.isEmpty()) return false
@@ -91,6 +92,7 @@ class TasksViewModel(
                 title = cleanedTitle,
                 startTimeMillis = startTimeMillis,
                 durationMinutes = durationMinutes,
+                leadMinutes = leadMinutes,
                 isFocusEnabled = isFocusEnabled
             )
         } else {

@@ -41,7 +41,7 @@
     <string name="tasks_add_fab_cd">Add new task</string>
 
     <!-- Task Card -->
-    <string name="task_time_duration">%1$s · %2$d min</string>
+    <string name="task_time_duration">%1$s · \%2$d min</string>
     <string name="task_focus_badge">Focus %1$dm before</string>
     <string name="task_focus_active_badge">Focus active</string>
     <string name="task_mark_done_cd">Mark %1$s as done</string>
@@ -63,7 +63,7 @@
     <string name="editor_duration_label">Duration</string>
     <string name="editor_duration_chip">%1$dm</string>
     <string name="editor_focus_toggle_title">Auto Productivity Mode</string>
-    <string name="editor_focus_toggle_subtitle">Starts 15 min before task and ends when done</string>
+    <string name="editor_focus_toggle_subtitle">Starts %1$d min before task and ends when done</string>
     <string name="editor_time_picker_title">Choose start time</string>
 
     <!-- Focus Apps Screen -->
@@ -95,15 +95,46 @@
     <string name="focus_app_category_shopping">Shopping</string>
     <string name="focus_app_category_other">Other</string>
 
+    <!-- Settings Screen -->
+    <string name="settings_screen_title">Settings</string>
+    <string name="settings_loading">Loading your settings…</string>
+    <string name="settings_error_generic">Could not load your settings. Please try again.</string>
+    <string name="settings_section_permissions">App blocking permissions</string>
+    <string name="settings_section_focus_defaults">Focus timing defaults</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_about">About &amp; privacy</string>
+    <string name="settings_permissions_ready_badge">All blocking permissions ready</string>
+    <string name="settings_permissions_missing_badge">Setup needed to block apps</string>
+    <string name="settings_perm_usage_title">Usage Access</string>
+    <string name="settings_perm_usage_desc">Lets FocusShield detect when a blocked app opens during an active focus window.</string>
+    <string name="settings_perm_overlay_title">Display Over Other Apps</string>
+    <string name="settings_perm_overlay_desc">Lets FocusShield show the calm Focus Shield screen on top of blocked apps.</string>
+    <string name="settings_perm_refresh_hint">Status updates automatically when you return from Android Settings.</string>
+    <string name="settings_perm_status_granted">Granted</string>
+    <string name="settings_perm_status_not_granted">Not granted</string>
+    <string name="settings_perm_action_grant">Grant permission</string>
+    <string name="settings_perm_action_manage">Manage in Settings</string>
+    <string name="settings_default_lead_title">Default Focus lead time</string>
+    <string name="settings_default_lead_subtitle">How early Focus Mode activates before a new task starts.</string>
+    <string name="settings_lead_chip">%1$dm before</string>
+    <string name="settings_default_duration_title">Default task duration</string>
+    <string name="settings_auto_enable_title">Auto-enable Focus on new tasks</string>
+    <string name="settings_auto_enable_subtitle">Pre-checks Productivity Mode whenever you add a task.</string>
+    <string name="settings_auto_enable_cd">Toggle auto-enable Focus Mode for new tasks</string>
+    <string name="settings_theme_title">App theme</string>
+    <string name="settings_theme_subtitle">Follow your phone theme or pick Light or Dark Mode anytime.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_about_version">FocusShield v%1$s</string>
+    <string name="settings_about_offline_badge">100% Offline · Data stays on device</string>
+    <string name="settings_about_privacy_body">Your tasks, blocked apps, and settings are stored strictly on your phone with no account, cloud sync, or tracking.</string>
+    <string name="settings_about_emergency_note">Emergency Unlock: During an active focus window, you can always hold the unlock button for 10 seconds to pause the shield if something urgent comes up.</string>
+
     <!-- Shared Actions -->
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
     <string name="action_ok">OK</string>
     <string name="action_undo">Undo</string>
     <string name="action_retry">Try again</string>
-
-    <!-- Temporary Placeholder for Stage 4C -->
-    <string name="placeholder_settings_title">Settings</string>
-    <string name="placeholder_settings_badge">Coming in Stage 4C</string>
-    <string name="placeholder_settings_desc">Soon you will manage Focus permissions, default lead time, and app preferences here.</string>
 </resources>
