@@ -38,12 +38,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
+import io.github.sureshkrishnab.focusshield.data.local.FocusShieldDatabase
 import io.github.sureshkrishnab.focusshield.models.AppThemeMode
 import io.github.sureshkrishnab.focusshield.models.FocusShieldPhase
 import io.github.sureshkrishnab.focusshield.models.FocusState
 import io.github.sureshkrishnab.focusshield.permissions.AndroidBlockingPermissionChecker
 import io.github.sureshkrishnab.focusshield.permissions.PermissionSettingsNavigator
-import io.github.sureshkrishnab.focusshield.repositories.InstalledFocusAppsRepository
+import io.github.sureshkrishnab.focusshield.repositories.RoomFocusAppsRepository
+import io.github.sureshkrishnab.focusshield.repositories.RoomTaskRepository
 import io.github.sureshkrishnab.focusshield.repositories.SharedPreferencesSettingsRepository
 import io.github.sureshkrishnab.focusshield.theme.FocusShieldTheme
 import io.github.sureshkrishnab.focusshield.ui.screens.FocusAppsScreen
@@ -67,7 +69,7 @@ enum class FocusDestination(
 
 @Composable
 fun FocusShieldApp(
-    tasksViewModel: TasksViewModel = viewModel(),
+    tasksViewModel: TasksViewModel? = null,
     focusAppsViewModel: FocusAppsViewModel? = null,
     settingsViewModel: SettingsViewModel? = null,
     focusShieldViewModel: FocusShieldViewModel = viewModel(),
@@ -77,9 +79,22 @@ fun FocusShieldApp(
     val context = LocalContext.current
     val appContext = context.applicationContext
 
+    val resolvedTasksViewModel: TasksViewModel = tasksViewModel ?: viewModel(
+        factory = remember(appContext) {
+            val database = FocusShieldDatabase.getInstance(appContext)
+            TasksViewModel.factory(RoomTaskRepository(database.taskDao()))
+        }
+    )
+
     val resolvedFocusAppsViewModel: FocusAppsViewModel = focusAppsViewModel ?: viewModel(
         factory = remember(appContext) {
-            FocusAppsViewModel.factory(InstalledFocusAppsRepository(appContext))
+            val database = FocusShieldDatabase.getInstance(appContext)
+            FocusAppsViewModel.factory(
+                RoomFocusAppsRepository(
+                    context = appContext,
+                    blockedAppDao = database.blockedAppDao()
+                )
+            )
         }
     )
 
@@ -110,7 +125,7 @@ fun FocusShieldApp(
         }
     )
 
-    val tasksUiState by tasksViewModel.uiState.collectAsStateWithLifecycle()
+    val tasksUiState by resolvedTasksViewModel.uiState.collectAsStateWithLifecycle()
     val focusAppsUiState by resolvedFocusAppsViewModel.uiState.collectAsStateWithLifecycle()
     val settingsUiState by resolvedSettingsViewModel.uiState.collectAsStateWithLifecycle()
     val focusShieldUiState by focusShieldViewModel.uiState.collectAsStateWithLifecycle()
@@ -140,7 +155,7 @@ fun FocusShieldApp(
         LaunchedEffect(Unit) {
             while (true) {
                 delay(30_000L)
-                tasksViewModel.refreshClock()
+                resolvedTasksViewModel.refreshClock()
             }
         }
     }
@@ -166,9 +181,9 @@ fun FocusShieldApp(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                tasksViewModel.undoDelete()
+                resolvedTasksViewModel.undoDelete()
             } else {
-                tasksViewModel.clearLastDeleted()
+                resolvedTasksViewModel.clearLastDeleted()
             }
         }
     }
@@ -184,7 +199,7 @@ fun FocusShieldApp(
                 onMarkTaskDone = {
                     val completedTaskId = focusShieldViewModel.markTaskDone()
                     if (completedTaskId != null) {
-                        tasksViewModel.toggleTaskCompleted(completedTaskId)
+                        resolvedTasksViewModel.toggleTaskCompleted(completedTaskId)
                     }
                 },
                 onHoldProgressUpdate = { elapsed ->
@@ -221,7 +236,7 @@ fun FocusShieldApp(
                 floatingActionButton = {
                     if (selectedTab == FocusDestination.TASKS) {
                         FloatingActionButton(
-                            onClick = { tasksViewModel.openAddSheet() },
+                            onClick = { resolvedTasksViewModel.openAddSheet() },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ) {
@@ -237,13 +252,15 @@ fun FocusShieldApp(
                     FocusDestination.TASKS -> {
                         TasksScreen(
                             uiState = tasksUiState,
-                            onAddTaskClick = { tasksViewModel.openAddSheet() },
-                            onEditTaskClick = { task -> tasksViewModel.openEditSheet(task) },
-                            onToggleTaskCompleted = { id -> tasksViewModel.toggleTaskCompleted(id) },
-                            onDeleteTask = { id -> tasksViewModel.deleteTask(id) },
-                            onDismissEditor = { tasksViewModel.closeEditorSheet() },
+                            onAddTaskClick = { resolvedTasksViewModel.openAddSheet() },
+                            onEditTaskClick = { task -> resolvedTasksViewModel.openEditSheet(task) },
+                            onToggleTaskCompleted = { id ->
+                                resolvedTasksViewModel.toggleTaskCompleted(id)
+                            },
+                            onDeleteTask = { id -> resolvedTasksViewModel.deleteTask(id) },
+                            onDismissEditor = { resolvedTasksViewModel.closeEditorSheet() },
                             onSaveTask = { title, startMillis, durationMinutes, isFocusEnabled ->
-                                tasksViewModel.saveTask(
+                                resolvedTasksViewModel.saveTask(
                                     title = title,
                                     startTimeMillis = startMillis,
                                     durationMinutes = durationMinutes,
@@ -251,7 +268,7 @@ fun FocusShieldApp(
                                     leadMinutes = settingsUiState.settings.defaultLeadMinutes
                                 )
                             },
-                            onRetryLoad = { tasksViewModel.retryLoad() },
+                            onRetryLoad = { resolvedTasksViewModel.retryLoad() },
                             defaultLeadMinutes = settingsUiState.settings.defaultLeadMinutes,
                             defaultDurationMinutes = settingsUiState.settings.defaultDurationMinutes,
                             defaultFocusEnabled = settingsUiState.settings.autoEnableFocusForNewTasks,
@@ -291,12 +308,16 @@ fun FocusShieldApp(
                                 resolvedFocusAppsViewModel.onSearchQueryChange(query)
                             },
                             onClearSearch = { resolvedFocusAppsViewModel.clearSearch() },
-                            onToggleBlockedOnly = { resolvedFocusAppsViewModel.toggleBlockedOnlyFilter() },
+                            onToggleBlockedOnly = {
+                                resolvedFocusAppsViewModel.toggleBlockedOnlyFilter()
+                            },
                             onClearFilters = { resolvedFocusAppsViewModel.clearFilters() },
                             onToggleAppBlocked = { packageName ->
                                 resolvedFocusAppsViewModel.toggleAppBlocked(packageName)
                             },
-                            onToggleAllPopular = { resolvedFocusAppsViewModel.toggleAllPopularApps() },
+                            onToggleAllPopular = {
+                                resolvedFocusAppsViewModel.toggleAllPopularApps()
+                            },
                             onOpenSettingsClick = { selectedTab = FocusDestination.SETTINGS },
                             onRetryLoad = { resolvedFocusAppsViewModel.retryLoad() },
                             modifier = Modifier.padding(innerPadding)

@@ -2,16 +2,22 @@ package io.github.sureshkrishnab.focusshield.viewmodels
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import io.github.sureshkrishnab.focusshield.models.FocusBannerState
 import io.github.sureshkrishnab.focusshield.models.FocusState
 import io.github.sureshkrishnab.focusshield.models.FocusTask
 import io.github.sureshkrishnab.focusshield.models.FocusWindowCalculator
 import io.github.sureshkrishnab.focusshield.repositories.InMemoryTaskRepository
 import io.github.sureshkrishnab.focusshield.repositories.TaskRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 sealed interface TasksLoadState {
     data object Loading : TasksLoadState
@@ -44,8 +50,23 @@ class TasksViewModel(
         clock = { System.currentTimeMillis() }
     )
 
+    private val observationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
     private val _uiState = MutableStateFlow(buildUiState())
     val uiState: StateFlow<TasksUiState> = _uiState.asStateFlow()
+
+    init {
+        observationScope.launch {
+            repository.tasks.collect {
+                syncFromRepository()
+            }
+        }
+    }
+
+    override fun onCleared() {
+        observationScope.cancel()
+        super.onCleared()
+    }
 
     fun openAddSheet() {
         _uiState.update {
@@ -181,6 +202,21 @@ class TasksViewModel(
 
     companion object {
         private const val MINUTE_MS = 60_000L
+
+        fun factory(
+            repository: TaskRepository,
+            clock: () -> Long = { System.currentTimeMillis() }
+        ): ViewModelProvider.Factory {
+            return object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return TasksViewModel(
+                        repository = repository,
+                        clock = clock
+                    ) as T
+                }
+            }
+        }
 
         fun computeBannerState(
             tasks: List<FocusTask>,

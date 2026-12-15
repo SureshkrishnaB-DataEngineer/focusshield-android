@@ -7,10 +7,15 @@ import io.github.sureshkrishnab.focusshield.models.BlockingPermissionsState
 import io.github.sureshkrishnab.focusshield.models.FocusApp
 import io.github.sureshkrishnab.focusshield.repositories.FocusAppsRepository
 import io.github.sureshkrishnab.focusshield.repositories.InMemoryFocusAppsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 sealed interface FocusAppsLoadState {
     data object Loading : FocusAppsLoadState
@@ -43,8 +48,28 @@ class FocusAppsViewModel(
 
     constructor() : this(repository = InMemoryFocusAppsRepository())
 
+    private val observationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
     private val _uiState = MutableStateFlow(buildUiState())
     val uiState: StateFlow<FocusAppsUiState> = _uiState.asStateFlow()
+
+    init {
+        observationScope.launch {
+            repository.apps.collect {
+                syncFromRepository()
+            }
+        }
+        observationScope.launch {
+            repository.permissionsState.collect {
+                syncFromRepository()
+            }
+        }
+    }
+
+    override fun onCleared() {
+        observationScope.cancel()
+        super.onCleared()
+    }
 
     fun onSearchQueryChange(query: String) {
         _uiState.update { previous ->
