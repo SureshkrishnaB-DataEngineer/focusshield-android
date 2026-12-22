@@ -7,8 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import io.github.sureshkrishnab.focusshield.models.BlockingPermissionsState
 
 interface BlockingPermissionChecker {
@@ -24,7 +28,9 @@ class AndroidBlockingPermissionChecker(
     override fun checkPermissions(): BlockingPermissionsState {
         return BlockingPermissionsState(
             hasUsageAccess = hasUsageStatsPermission(),
-            hasOverlayPermission = hasOverlayPermission()
+            hasOverlayPermission = hasOverlayPermission(),
+            hasNotificationPermission = hasNotificationPermission(),
+            isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations()
         )
     }
 
@@ -53,6 +59,28 @@ class AndroidBlockingPermissionChecker(
             Settings.canDrawOverlays(appContext)
         }.getOrDefault(false)
     }
+
+    private fun hasNotificationPermission(): Boolean {
+        return runCatching {
+            val runtimeGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    appContext,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+            runtimeGranted && NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+        }.getOrDefault(false)
+    }
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        return runCatching {
+            val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                ?: return false
+            powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
+        }.getOrDefault(false)
+    }
 }
 
 object PermissionSettingsNavigator {
@@ -72,6 +100,26 @@ object PermissionSettingsNavigator {
         val intents = listOf(
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri),
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        )
+        launchFirstAvailable(context, intents)
+    }
+
+    fun openNotificationSettings(context: Context) {
+        val packageUri = Uri.parse("package:${context.packageName}")
+        val intents = listOf(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            },
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        )
+        launchFirstAvailable(context, intents)
+    }
+
+    fun openBatteryOptimizationSettings(context: Context) {
+        val packageUri = Uri.parse("package:${context.packageName}")
+        val intents = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
         )
         launchFirstAvailable(context, intents)

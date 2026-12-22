@@ -25,6 +25,8 @@ interface TaskRepository {
     fun deleteTask(taskId: Long): FocusTask?
 
     fun restoreTask(task: FocusTask)
+
+    fun clearCompletedTasks(): Int = 0
 }
 
 class InMemoryTaskRepository(
@@ -94,6 +96,13 @@ class InMemoryTaskRepository(
         _tasks.update { current ->
             if (current.any { it.id == task.id }) current else current + task
         }
+    }
+
+    override fun clearCompletedTasks(): Int {
+        val removedCount = _tasks.value.count { it.isCompleted }
+        if (removedCount == 0) return 0
+        _tasks.update { current -> current.filterNot { it.isCompleted } }
+        return removedCount
     }
 
     companion object {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +56,8 @@ fun TasksScreen(
     defaultLeadMinutes: Int = FocusWindowCalculator.DEFAULT_LEAD_MINUTES,
     defaultDurationMinutes: Int = FocusWindowCalculator.DEFAULT_DURATION_MINUTES,
     defaultFocusEnabled: Boolean = true,
-    onActiveBannerClick: (() -> Unit)? = null
+    onActiveBannerClick: (() -> Unit)? = null,
+    onClearCompletedTasks: (() -> Unit)? = null
 ) {
     when (val loadState = uiState.loadState) {
         TasksLoadState.Loading -> {
@@ -169,12 +172,23 @@ fun TasksScreen(
 
                     if (uiState.completedTasks.isNotEmpty()) {
                         item(key = "section_completed") {
-                            SectionHeader(
-                                text = stringResource(
-                                    R.string.tasks_section_completed,
-                                    uiState.completedTasks.size
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                SectionHeader(
+                                    text = stringResource(
+                                        R.string.tasks_section_completed,
+                                        uiState.completedTasks.size
+                                    )
                                 )
-                            )
+                                if (onClearCompletedTasks != null) {
+                                    TextButton(onClick = onClearCompletedTasks) {
+                                        Text(stringResource(R.string.tasks_clear_completed))
+                                    }
+                                }
+                            }
                         }
 
                         items(

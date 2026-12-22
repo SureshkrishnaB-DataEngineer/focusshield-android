@@ -73,14 +73,17 @@ class SettingsScreenScreenshotTest {
             uiState = SettingsUiState(
                 permissionsState = BlockingPermissionsState(
                     hasUsageAccess = false,
-                    hasOverlayPermission = false
+                    hasOverlayPermission = false,
+                    hasNotificationPermission = false,
+                    isIgnoringBatteryOptimizations = false
                 ),
                 settings = FocusSettings(
                     defaultLeadMinutes = 15,
                     defaultDurationMinutes = 30,
                     autoEnableFocusForNewTasks = true,
                     themeMode = AppThemeMode.SYSTEM
-                )
+                ),
+                blockedTodayCount = 0
             ),
             darkTheme = false
         )
@@ -94,14 +97,17 @@ class SettingsScreenScreenshotTest {
             uiState = SettingsUiState(
                 permissionsState = BlockingPermissionsState(
                     hasUsageAccess = true,
-                    hasOverlayPermission = true
+                    hasOverlayPermission = true,
+                    hasNotificationPermission = true,
+                    isIgnoringBatteryOptimizations = true
                 ),
                 settings = FocusSettings(
                     defaultLeadMinutes = 10,
                     defaultDurationMinutes = 45,
                     autoEnableFocusForNewTasks = true,
                     themeMode = AppThemeMode.DARK
-                )
+                ),
+                blockedTodayCount = 4
             ),
             darkTheme = true
         )
@@ -115,14 +121,17 @@ class SettingsScreenScreenshotTest {
             uiState = SettingsUiState(
                 permissionsState = BlockingPermissionsState(
                     hasUsageAccess = true,
-                    hasOverlayPermission = false
+                    hasOverlayPermission = false,
+                    hasNotificationPermission = false,
+                    isIgnoringBatteryOptimizations = false
                 ),
                 settings = FocusSettings(
                     defaultLeadMinutes = 15,
                     defaultDurationMinutes = 30,
                     autoEnableFocusForNewTasks = true,
                     themeMode = AppThemeMode.LIGHT
-                )
+                ),
+                blockedTodayCount = 1
             ),
             darkTheme = false,
             fontScale = 1.3f

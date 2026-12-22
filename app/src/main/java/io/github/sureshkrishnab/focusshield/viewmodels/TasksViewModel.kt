@@ -151,6 +151,14 @@ class TasksViewModel(
         _uiState.update { it.copy(lastDeletedTask = null) }
     }
 
+    fun clearCompletedTasks(): Int {
+        val count = repository.clearCompletedTasks()
+        if (count > 0) {
+            syncFromRepository()
+        }
+        return count
+    }
+
     fun refreshClock() {
         syncFromRepository()
     }

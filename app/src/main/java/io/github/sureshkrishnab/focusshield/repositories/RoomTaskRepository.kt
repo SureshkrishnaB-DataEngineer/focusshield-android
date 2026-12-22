@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 
 class RoomTaskRepository(
     private val taskDao: TaskDao,
-    private val ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val onTasksChanged: () -> Unit = {}
 ) : TaskRepository {
 
     private val _tasks = MutableStateFlow<List<FocusTask>>(emptyList())
@@ -47,6 +48,7 @@ class RoomTaskRepository(
         )
         ioScope.launch {
             taskDao.insertTask(entity)
+            onTasksChanged()
         }
         return entity.toModel()
     }
@@ -64,6 +66,7 @@ class RoomTaskRepository(
         }
         ioScope.launch {
             taskDao.updateTask(sanitized.toEntity())
+            onTasksChanged()
         }
     }
 
@@ -79,6 +82,7 @@ class RoomTaskRepository(
         }
         ioScope.launch {
             taskDao.toggleCompleted(taskId)
+            onTasksChanged()
         }
     }
 
@@ -87,6 +91,7 @@ class RoomTaskRepository(
         _tasks.update { current -> current.filterNot { it.id == taskId } }
         ioScope.launch {
             taskDao.deleteById(taskId)
+            onTasksChanged()
         }
         return removed
     }
@@ -97,6 +102,18 @@ class RoomTaskRepository(
         }
         ioScope.launch {
             taskDao.insertTask(task.toEntity())
+            onTasksChanged()
         }
+    }
+
+    override fun clearCompletedTasks(): Int {
+        val removedCount = _tasks.value.count { it.isCompleted }
+        if (removedCount == 0) return 0
+        _tasks.update { current -> current.filterNot { it.isCompleted } }
+        ioScope.launch {
+            taskDao.deleteCompletedTasks()
+            onTasksChanged()
+        }
+        return removedCount
     }
 }

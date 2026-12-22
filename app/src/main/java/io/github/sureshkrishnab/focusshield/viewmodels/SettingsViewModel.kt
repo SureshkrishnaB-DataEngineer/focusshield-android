@@ -23,13 +23,15 @@ data class SettingsUiState(
     val loadState: SettingsLoadState = SettingsLoadState.Ready,
     val permissionsState: BlockingPermissionsState = BlockingPermissionsState(),
     val settings: FocusSettings = FocusSettings(),
-    val appVersionName: String = SettingsViewModel.DEFAULT_VERSION_NAME
+    val appVersionName: String = SettingsViewModel.DEFAULT_VERSION_NAME,
+    val blockedTodayCount: Int = 0
 )
 
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val permissionChecker: () -> BlockingPermissionsState = { BlockingPermissionsState() },
-    private val appVersionName: String = DEFAULT_VERSION_NAME
+    private val appVersionName: String = DEFAULT_VERSION_NAME,
+    private val blockedTodayCountProvider: () -> Int = { 0 }
 ) : ViewModel() {
 
     constructor() : this(repository = InMemorySettingsRepository())
@@ -79,17 +81,19 @@ class SettingsViewModel(
             loadState = SettingsLoadState.Ready,
             permissionsState = permissionChecker(),
             settings = repository.settings.value,
-            appVersionName = appVersionName
+            appVersionName = appVersionName,
+            blockedTodayCount = blockedTodayCountProvider().coerceAtLeast(0)
         )
     }
 
     companion object {
-        const val DEFAULT_VERSION_NAME = "0.4.0"
+        const val DEFAULT_VERSION_NAME = "0.7.0"
 
         fun factory(
             repository: SettingsRepository,
             permissionChecker: () -> BlockingPermissionsState,
-            appVersionName: String = DEFAULT_VERSION_NAME
+            appVersionName: String = DEFAULT_VERSION_NAME,
+            blockedTodayCountProvider: () -> Int = { 0 }
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -97,7 +101,8 @@ class SettingsViewModel(
                     return SettingsViewModel(
                         repository = repository,
                         permissionChecker = permissionChecker,
-                        appVersionName = appVersionName
+                        appVersionName = appVersionName,
+                        blockedTodayCountProvider = blockedTodayCountProvider
                     ) as T
                 }
             }

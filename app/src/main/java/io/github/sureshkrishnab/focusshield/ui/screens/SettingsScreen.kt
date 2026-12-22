@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Warning
@@ -69,7 +71,9 @@ fun SettingsScreen(
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onRetryLoad: () -> Unit,
     modifier: Modifier = Modifier,
-    onPreviewFocusShieldClick: () -> Unit = {}
+    onPreviewFocusShieldClick: () -> Unit = {},
+    onRequestNotificationPermission: () -> Unit = {},
+    onOpenBatteryOptimizationSettings: () -> Unit = {}
 ) {
     when (val loadState = uiState.loadState) {
         SettingsLoadState.Loading -> {
@@ -153,12 +157,17 @@ fun SettingsScreen(
                     PermissionsCard(
                         permissionsState = uiState.permissionsState,
                         onOpenUsageAccessSettings = onOpenUsageAccessSettings,
-                        onOpenOverlaySettings = onOpenOverlaySettings
+                        onOpenOverlaySettings = onOpenOverlaySettings,
+                        onRequestNotificationPermission = onRequestNotificationPermission,
+                        onOpenBatteryOptimizationSettings = onOpenBatteryOptimizationSettings
                     )
                 }
 
                 item(key = "preview_shield_card") {
-                    PreviewShieldCard(onPreviewFocusShieldClick = onPreviewFocusShieldClick)
+                    PreviewShieldCard(
+                        blockedTodayCount = uiState.blockedTodayCount,
+                        onPreviewFocusShieldClick = onPreviewFocusShieldClick
+                    )
                 }
 
                 item(key = "focus_defaults_section") {
@@ -211,8 +220,15 @@ private fun SettingsSectionTitle(text: String) {
 
 @Composable
 private fun PreviewShieldCard(
+    blockedTodayCount: Int,
     onPreviewFocusShieldClick: () -> Unit
 ) {
+    val blockedText = when (blockedTodayCount) {
+        0 -> stringResource(R.string.settings_blocked_today_zero)
+        1 -> stringResource(R.string.settings_blocked_today_one)
+        else -> stringResource(R.string.settings_blocked_today_many, blockedTodayCount)
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -241,6 +257,18 @@ private fun PreviewShieldCard(
                 )
             }
 
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+            ) {
+                Text(
+                    text = blockedText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+
             Text(
                 text = stringResource(R.string.settings_preview_shield_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
@@ -265,7 +293,9 @@ private fun PreviewShieldCard(
 private fun PermissionsCard(
     permissionsState: BlockingPermissionsState,
     onOpenUsageAccessSettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit
+    onOpenOverlaySettings: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    onOpenBatteryOptimizationSettings: () -> Unit
 ) {
     val statusBadgeContainer = if (permissionsState.isReady) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -338,6 +368,29 @@ private fun PermissionsCard(
                 onActionClick = onOpenOverlaySettings
             )
 
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+            PermissionItemRow(
+                icon = Icons.Rounded.Notifications,
+                title = stringResource(R.string.settings_perm_notifications_title),
+                description = stringResource(R.string.settings_perm_notifications_desc),
+                isGranted = permissionsState.hasNotificationPermission,
+                onActionClick = onRequestNotificationPermission
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+            PermissionItemRow(
+                icon = Icons.Rounded.BatterySaver,
+                title = stringResource(R.string.settings_perm_battery_title),
+                description = stringResource(R.string.settings_perm_battery_desc),
+                isGranted = permissionsState.isIgnoringBatteryOptimizations,
+                onActionClick = onOpenBatteryOptimizationSettings,
+                grantedBadgeText = stringResource(R.string.settings_perm_battery_unrestricted),
+                notGrantedBadgeText = stringResource(R.string.settings_perm_battery_optimized),
+                actionTextOverride = stringResource(R.string.settings_perm_battery_action)
+            )
+
             Text(
                 text = stringResource(R.string.settings_perm_refresh_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -354,7 +407,10 @@ private fun PermissionItemRow(
     title: String,
     description: String,
     isGranted: Boolean,
-    onActionClick: () -> Unit
+    onActionClick: () -> Unit,
+    grantedBadgeText: String? = null,
+    notGrantedBadgeText: String? = null,
+    actionTextOverride: String? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
@@ -390,9 +446,9 @@ private fun PermissionItemRow(
             ) {
                 Text(
                     text = if (isGranted) {
-                        stringResource(R.string.settings_perm_status_granted)
+                        grantedBadgeText ?: stringResource(R.string.settings_perm_status_granted)
                     } else {
-                        stringResource(R.string.settings_perm_status_not_granted)
+                        notGrantedBadgeText ?: stringResource(R.string.settings_perm_status_not_granted)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (isGranted) {
@@ -413,11 +469,11 @@ private fun PermissionItemRow(
 
         if (isGranted) {
             TextButton(onClick = onActionClick) {
-                Text(stringResource(R.string.settings_perm_action_manage))
+                Text(actionTextOverride ?: stringResource(R.string.settings_perm_action_manage))
             }
         } else {
             FilledTonalButton(onClick = onActionClick) {
-                Text(stringResource(R.string.settings_perm_action_grant))
+                Text(actionTextOverride ?: stringResource(R.string.settings_perm_action_grant))
             }
         }
     }
