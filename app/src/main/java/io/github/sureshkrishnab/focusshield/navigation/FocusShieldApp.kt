@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
 import io.github.sureshkrishnab.focusshield.blocking.FocusScheduleCoordinator
+import io.github.sureshkrishnab.focusshield.data.backup.FocusBackupManager
 import io.github.sureshkrishnab.focusshield.data.local.FocusShieldDatabase
 import io.github.sureshkrishnab.focusshield.data.local.SharedPreferencesFocusRuntimeStateStore
 import io.github.sureshkrishnab.focusshield.models.AppThemeMode
@@ -131,11 +132,12 @@ fun FocusShieldApp(
         }.getOrNull().orEmpty().ifBlank { SettingsViewModel.DEFAULT_VERSION_NAME }
     }
 
+    val settingsRepository = remember(appContext) { SharedPreferencesSettingsRepository(appContext) }
     val resolvedSettingsViewModel: SettingsViewModel = settingsViewModel ?: viewModel(
-        factory = remember(appContext, appVersionName, runtimeStateStore) {
+        factory = remember(appContext, appVersionName, runtimeStateStore, settingsRepository) {
             val permissionChecker = AndroidBlockingPermissionChecker(appContext)
             SettingsViewModel.factory(
-                repository = SharedPreferencesSettingsRepository(appContext),
+                repository = settingsRepository,
                 permissionChecker = { permissionChecker.checkPermissions() },
                 appVersionName = appVersionName,
                 blockedTodayCountProvider = { runtimeStateStore.getBlockedTodayCount() }
@@ -152,6 +154,59 @@ fun FocusShieldApp(
         }
     }
 
+    val backupManager = remember(appContext, settingsRepository, coordinator) {
+        val database = FocusShieldDatabase.getInstance(appContext)
+        FocusBackupManager(
+            context = appContext,
+            taskDao = database.taskDao(),
+            blockedAppDao = database.blockedAppDao(),
+            settingsRepository = settingsRepository,
+            onDataRestored = { coordinator.syncScheduleAsync() }
+        )
+    }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val result = backupManager.exportToUri(uri)
+                val message = result.fold(
+                    onSuccess = { count -> context.getString(R.string.settings_backup_export_success, count) },
+                    onFailure = { context.getString(R.string.settings_backup_export_error) }
+                )
+                snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+            }
+        }
+    }
+
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val result = backupManager.restoreFromUri(uri)
+                val message = result.fold(
+                    onSuccess = { restored ->
+                        resolvedSettingsViewModel.retryLoad()
+                        resolvedTasksViewModel.refreshClock()
+                        context.getString(
+                            R.string.settings_backup_restore_success,
+                            restored.restoredTasksCount,
+                            restored.restoredBlockedAppsCount
+                        )
+                    },
+                    onFailure = {
+                        context.getString(R.string.settings_backup_restore_error)
+                    }
+                )
+                snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+            }
+        }
+    }
+
     val tasksUiState by resolvedTasksViewModel.uiState.collectAsStateWithLifecycle()
     val focusAppsUiState by resolvedFocusAppsViewModel.uiState.collectAsStateWithLifecycle()
     val settingsUiState by resolvedSettingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -159,7 +214,6 @@ fun FocusShieldApp(
 
     var selectedTab by rememberSaveable { mutableStateOf(FocusDestination.TASKS) }
     var notificationPromptAttempted by rememberSaveable { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
 
     val sampleBlockedApp = focusAppsUiState.popularApps.firstOrNull { it.isBlocked }
         ?: focusAppsUiState.otherApps.firstOrNull { it.isBlocked }
@@ -410,6 +464,17 @@ fun FocusShieldApp(
                             },
                             onOpenBatteryOptimizationSettings = {
                                 PermissionSettingsNavigator.openBatteryOptimizationSettings(context)
+                            },
+                            onOpenAppInfoSettings = {
+                                PermissionSettingsNavigator.openAppDetailsSettings(context)
+                            },
+                            onExportBackupClick = {
+                                exportBackupLauncher.launch(FocusBackupManager.DEFAULT_FILE_NAME)
+                            },
+                            onRestoreBackupClick = {
+                                restoreBackupLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "*/*")
+                                )
                             },
                             onSelectLeadMinutes = { minutes ->
                                 resolvedSettingsViewModel.setDefaultLeadMinutes(minutes)

@@ -37,4 +37,7 @@ interface TaskDao {
 
     @Query("DELETE FROM focus_tasks WHERE isCompleted = 1")
     suspend fun deleteCompletedTasks(): Int
+
+    @Query("DELETE FROM focus_tasks")
+    suspend fun deleteAllTasks()
 }

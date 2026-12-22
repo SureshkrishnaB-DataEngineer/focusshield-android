@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -38,6 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -73,7 +76,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onPreviewFocusShieldClick: () -> Unit = {},
     onRequestNotificationPermission: () -> Unit = {},
-    onOpenBatteryOptimizationSettings: () -> Unit = {}
+    onOpenBatteryOptimizationSettings: () -> Unit = {},
+    onOpenAppInfoSettings: () -> Unit = {},
+    onExportBackupClick: () -> Unit = {},
+    onRestoreBackupClick: () -> Unit = {}
 ) {
     when (val loadState = uiState.loadState) {
         SettingsLoadState.Loading -> {
@@ -163,6 +169,10 @@ fun SettingsScreen(
                     )
                 }
 
+                item(key = "sideload_guide_card") {
+                    SideloadGuideCard(onOpenAppInfoSettings = onOpenAppInfoSettings)
+                }
+
                 item(key = "preview_shield_card") {
                     PreviewShieldCard(
                         blockedTodayCount = uiState.blockedTodayCount,
@@ -191,6 +201,17 @@ fun SettingsScreen(
                     AppearanceCard(
                         selectedTheme = uiState.settings.themeMode,
                         onSelectThemeMode = onSelectThemeMode
+                    )
+                }
+
+                item(key = "backup_section") {
+                    SettingsSectionTitle(text = stringResource(R.string.settings_section_backup))
+                }
+
+                item(key = "backup_card") {
+                    BackupRestoreCard(
+                        onExportBackupClick = onExportBackupClick,
+                        onRestoreBackupClick = onRestoreBackupClick
                     )
                 }
 
@@ -758,6 +779,106 @@ private fun AboutPrivacyCard(appVersionName: String) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideloadGuideCard(
+    onOpenAppInfoSettings: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.settings_sideload_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.settings_sideload_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            TextButton(onClick = onOpenAppInfoSettings) {
+                Text(stringResource(R.string.settings_sideload_action))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupRestoreCard(
+    onExportBackupClick: () -> Unit,
+    onRestoreBackupClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_backup_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(onClick = onExportBackupClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Upload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(stringResource(R.string.settings_backup_export))
+                }
+                OutlinedButton(onClick = onRestoreBackupClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(stringResource(R.string.settings_backup_restore))
+                }
             }
         }
     }
