@@ -12,8 +12,8 @@ An offline-first Android focus app built with **Kotlin**, **Jetpack Compose**, *
   - `FocusMonitorService` (`FOREGROUND_SERVICE_SPECIAL_USE`) shows a calm ongoing notification and polls `UsageStatsManager` once per second.
   - `FocusBlockerActivity` reuses `FocusShieldScreen` and persists Emergency Pause and completion directly to Room / `SharedPreferences`.
   - `FocusBootReceiver` automatically re-arms schedules after reboot, time/timezone changes, and app updates.
-- **Settings tab**: Live permission checks and shortcuts for **Usage Access**, **Display Over Other Apps**, **Protection Notifications** (Android 13+), and **Battery Optimization**, plus focus defaults, daily blocked counter, theme switcher (System / Light / Dark), and Focus Shield preview mode.
-- **100% Offline**: All tasks, blocked apps, settings, and counters stay strictly on device.
+- **Settings tab**: Live permission checks and shortcuts for **Usage Access**, **Display Over Other Apps**, **Protection Notifications** (Android 13+), and **Battery Optimization**, an in-app Android 13+ *"Allow restricted settings"* sideload guide, offline JSON **Backup & restore** (via Storage Access Framework), focus defaults, daily blocked counter, theme switcher (System / Light / Dark), and Focus Shield preview mode.
+- **100% Offline**: All tasks, blocked apps, settings, and counters stay strictly on device. Supports Android 13+ Material You monochrome themed launcher icons.
 
 ## First-Time Android Setup (Sideloaded APK)
 

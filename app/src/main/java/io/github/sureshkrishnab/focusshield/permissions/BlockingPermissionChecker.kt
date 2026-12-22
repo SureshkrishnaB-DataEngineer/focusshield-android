@@ -125,6 +125,14 @@ object PermissionSettingsNavigator {
         launchFirstAvailable(context, intents)
     }
 
+    fun openAppDetailsSettings(context: Context) {
+        val packageUri = Uri.parse("package:${context.packageName}")
+        val intents = listOf(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        )
+        launchFirstAvailable(context, intents)
+    }
+
     private fun launchFirstAvailable(context: Context, intents: List<Intent>) {
         for (intent in intents) {
             if (context !is Activity) {

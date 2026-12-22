@@ -23,8 +23,11 @@ import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,16 +62,16 @@ fun AppIconBadge(
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { size.roundToPx().coerceAtLeast(48) }
 
-    val realIconBitmap by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = packageName,
-        key2 = loadRealIcon
-    ) {
+    var realIconBitmap by remember(packageName, loadRealIcon) {
+        mutableStateOf<ImageBitmap?>(null)
+    }
+
+    LaunchedEffect(packageName, loadRealIcon, iconPx) {
         if (!loadRealIcon) {
-            value = null
-            return@produceState
+            realIconBitmap = null
+            return@LaunchedEffect
         }
-        value = withContext(Dispatchers.IO) {
+        realIconBitmap = withContext(Dispatchers.IO) {
             runCatching {
                 val drawable = context.packageManager.getApplicationIcon(packageName)
                 drawable.toBitmap(width = iconPx, height = iconPx).asImageBitmap()

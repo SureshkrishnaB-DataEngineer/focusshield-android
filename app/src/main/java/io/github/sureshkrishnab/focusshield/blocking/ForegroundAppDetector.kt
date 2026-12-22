@@ -4,7 +4,6 @@ import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 
 interface ForegroundAppDetector {
@@ -136,12 +135,7 @@ class UsageStatsForegroundAppDetector(
     }
 
     private fun isForegroundEvent(eventType: Int): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            eventType == UsageEvents.Event.ACTIVITY_RESUMED
-        } else {
-            @Suppress("DEPRECATION")
-            eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-        }
+        return eventType == UsageEvents.Event.ACTIVITY_RESUMED
     }
 
     private sealed interface EventQueryResult {

@@ -179,6 +179,20 @@
     <string name="settings_blocked_today_one">1 distraction blocked today</string>
     <string name="settings_blocked_today_many">%1$d distractions blocked today</string>
 
+    <!-- Sideload Guide & Offline Backup -->
+    <string name="settings_sideload_title">Usage Access greyed out?</string>
+    <string name="settings_sideload_body">On Android 13+ sideloaded APKs, open App Info, tap the ⋮ menu in the top right, choose Allow restricted settings, then return to turn on Usage Access.</string>
+    <string name="settings_sideload_action">Open App Info</string>
+    <string name="settings_section_backup">Backup &amp; restore</string>
+    <string name="settings_backup_title">Local backup (100% offline)</string>
+    <string name="settings_backup_body">Save or restore your tasks, blocked apps, and preferences as a JSON file stored anywhere you choose on your device.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_restore">Restore backup</string>
+    <string name="settings_backup_export_success">Backup saved (%1$d tasks)</string>
+    <string name="settings_backup_export_error">Could not save backup file.</string>
+    <string name="settings_backup_restore_success">Restored %1$d tasks and %2$d blocked apps</string>
+    <string name="settings_backup_restore_error">Could not restore backup. Check that the file is a valid FocusShield backup.</string>
+
     <!-- Tasks Polish -->
     <string name="tasks_clear_completed">Clear completed</string>
     <string name="tasks_cleared_completed_snackbar">Cleared %1$d completed tasks</string>
