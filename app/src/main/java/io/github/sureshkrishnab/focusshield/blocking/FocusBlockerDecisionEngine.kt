@@ -76,6 +76,7 @@ object FocusBlockerDecisionEngine {
         nowMillis: Long,
         permissionsState: BlockingPermissionsState,
         ownPackageName: String = AppCatalogRules.DEFAULT_OWN_PACKAGE,
+        additionalExcludedPackages: Set<String> = emptySet(),
         emergencyPauseUntilMillis: Long = 0L,
         lastTriggeredPackage: String? = null,
         lastTriggeredAtMillis: Long = Long.MIN_VALUE,
@@ -97,7 +98,7 @@ object FocusBlockerDecisionEngine {
             return BlockingDecision.Allow(BlockingAllowReason.NO_FOREGROUND_APP)
         }
 
-        if (AppCatalogRules.isExcluded(normalizedPackage, ownPackageName)) {
+        if (AppCatalogRules.isExcluded(normalizedPackage, ownPackageName, additionalExcludedPackages)) {
             return BlockingDecision.Allow(BlockingAllowReason.EXCLUDED_APP)
         }
 

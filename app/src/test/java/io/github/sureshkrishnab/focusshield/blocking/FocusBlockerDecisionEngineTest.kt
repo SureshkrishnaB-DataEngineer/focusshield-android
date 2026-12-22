@@ -300,4 +300,65 @@ class FocusBlockerDecisionEngineTest {
         )
         assertEquals(2L, selected?.id)
     }
+
+    @Test
+    fun shouldBlockApp_allowsDynamicallyExcludedLaunchersAndDialers() {
+        val task = activeTask()
+        val dynamicProtected = setOf("com.google.android.apps.nexuslauncher", "com.oem.dialer")
+
+        val launcherDecision = FocusBlockerDecisionEngine.shouldBlockApp(
+            foregroundPackage = "com.google.android.apps.nexuslauncher",
+            tasks = listOf(task),
+            blockedPackages = setOf("com.google.android.apps.nexuslauncher"),
+            nowMillis = baseNow,
+            permissionsState = readyPermissions,
+            additionalExcludedPackages = dynamicProtected
+        )
+        assertEquals(BlockingDecision.Allow(BlockingAllowReason.EXCLUDED_APP), launcherDecision)
+
+        val dialerDecision = FocusBlockerDecisionEngine.shouldBlockApp(
+            foregroundPackage = "com.oem.dialer",
+            tasks = listOf(task),
+            blockedPackages = setOf("com.oem.dialer"),
+            nowMillis = baseNow,
+            permissionsState = readyPermissions,
+            additionalExcludedPackages = dynamicProtected
+        )
+        assertEquals(BlockingDecision.Allow(BlockingAllowReason.EXCLUDED_APP), dialerDecision)
+    }
+
+    @Test
+    fun shouldBlockApp_handlesFocusWindowCrossingMidnight() {
+        val midnightTask = FocusTask(
+            id = 99L,
+            title = "Late study",
+            startTimeMillis = baseNow + (20 * minuteMs), // e.g., 23:50
+            durationMinutes = 30,                         // ends 00:20
+            leadMinutes = 15,                             // starts 23:35
+            isFocusEnabled = true,
+            isCompleted = false
+        )
+        // Simulate 00:05 (35 min after baseNow = 15 min past task start, 15 min before end)
+        val afterMidnightNow = baseNow + (35 * minuteMs)
+        val decision = FocusBlockerDecisionEngine.shouldBlockApp(
+            foregroundPackage = "com.instagram.android",
+            tasks = listOf(midnightTask),
+            blockedPackages = setOf("com.instagram.android"),
+            nowMillis = afterMidnightNow,
+            permissionsState = readyPermissions
+        )
+        assertTrue(decision is BlockingDecision.Block)
+        assertEquals(15 * minuteMs, (decision as BlockingDecision.Block).remainingFocusMillis)
+
+        // After 00:20 window ends -> allowed
+        val afterEndNow = baseNow + (50 * minuteMs)
+        val endedDecision = FocusBlockerDecisionEngine.shouldBlockApp(
+            foregroundPackage = "com.instagram.android",
+            tasks = listOf(midnightTask),
+            blockedPackages = setOf("com.instagram.android"),
+            nowMillis = afterEndNow,
+            permissionsState = readyPermissions
+        )
+        assertEquals(BlockingDecision.Allow(BlockingAllowReason.NO_ACTIVE_TASK), endedDecision)
+    }
 }

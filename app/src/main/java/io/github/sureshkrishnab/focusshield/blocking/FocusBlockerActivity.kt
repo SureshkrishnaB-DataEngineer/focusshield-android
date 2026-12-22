@@ -27,14 +27,12 @@ import io.github.sureshkrishnab.focusshield.viewmodels.FocusShieldViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class FocusBlockerActivity : ComponentActivity() {
 
     private val shieldViewModel: FocusShieldViewModel by viewModels()
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private lateinit var runtimeStateStore: SharedPreferencesFocusRuntimeStateStore
     private lateinit var settingsRepository: SharedPreferencesSettingsRepository
@@ -115,11 +113,6 @@ class FocusBlockerActivity : ComponentActivity() {
         applySessionFromIntent(intent)
     }
 
-    override fun onDestroy() {
-        ioScope.cancel()
-        super.onDestroy()
-    }
-
     private fun applySessionFromIntent(intent: Intent?): Boolean {
         val blockedPackage = intent?.getStringExtra(FocusMonitorService.EXTRA_BLOCKED_PACKAGE)
             ?.takeIf { it.isNotBlank() }
@@ -178,7 +171,7 @@ class FocusBlockerActivity : ComponentActivity() {
 
     private fun markTaskCompletedInDatabase(taskId: Long) {
         val appContext = applicationContext
-        ioScope.launch {
+        completionScope.launch {
             runCatching {
                 FocusShieldDatabase.getInstance(appContext).taskDao().markCompleted(taskId)
             }
@@ -194,5 +187,9 @@ class FocusBlockerActivity : ComponentActivity() {
         }
         startActivity(mainIntent)
         finish()
+    }
+
+    companion object {
+        private val completionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

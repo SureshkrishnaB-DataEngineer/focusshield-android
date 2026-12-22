@@ -21,6 +21,7 @@ import io.github.sureshkrishnab.focusshield.data.local.toModel
 import io.github.sureshkrishnab.focusshield.models.FocusTask
 import io.github.sureshkrishnab.focusshield.permissions.AndroidBlockingPermissionChecker
 import io.github.sureshkrishnab.focusshield.permissions.BlockingPermissionChecker
+import io.github.sureshkrishnab.focusshield.permissions.SystemProtectedPackagesResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +40,9 @@ class FocusMonitorService : Service() {
     private lateinit var permissionChecker: BlockingPermissionChecker
     private lateinit var foregroundAppDetector: ForegroundAppDetector
     private lateinit var notificationManager: NotificationManager
+
+    @Volatile
+    private var protectedSystemPackages: Set<String> = emptySet()
 
     @Volatile
     private var cachedTasks: List<FocusTask> = emptyList()
@@ -68,6 +72,7 @@ class FocusMonitorService : Service() {
         permissionChecker = AndroidBlockingPermissionChecker(applicationContext)
         foregroundAppDetector = UsageStatsForegroundAppDetector(applicationContext)
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        protectedSystemPackages = SystemProtectedPackagesResolver.resolve(applicationContext)
 
         ensureNotificationChannel()
         FocusScheduleCoordinator.setMonitorServiceRunning(true)
@@ -204,6 +209,7 @@ class FocusMonitorService : Service() {
             nowMillis = nowMillis,
             permissionsState = permissionsState,
             ownPackageName = packageName,
+            additionalExcludedPackages = protectedSystemPackages,
             emergencyPauseUntilMillis = pauseUntilMillis,
             lastTriggeredPackage = lastTriggeredPackage,
             lastTriggeredAtMillis = lastTriggeredAtMillis,

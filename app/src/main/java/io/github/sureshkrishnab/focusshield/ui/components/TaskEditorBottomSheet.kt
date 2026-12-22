@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.sureshkrishnab.focusshield.R
+import io.github.sureshkrishnab.focusshield.models.FocusSettingsOptions
 import io.github.sureshkrishnab.focusshield.models.FocusTask
 import io.github.sureshkrishnab.focusshield.models.FocusWindowCalculator
 import java.util.Calendar
@@ -192,7 +193,7 @@ fun TaskEditorBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(15, 30, 45, 60).forEach { minutes ->
+                    FocusSettingsOptions.durationOptions.forEach { minutes ->
                         FilterChip(
                             selected = selectedDurationMinutes == minutes,
                             onClick = { selectedDurationMinutes = minutes },

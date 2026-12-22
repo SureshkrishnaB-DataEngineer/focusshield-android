@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "io.github.sureshkrishnab.focusshield"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.sureshkrishnab.focusshield"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 8
-        versionName = "0.8.0"
+        targetSdk = 36
+        versionCode = 9
+        versionName = "0.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,7 +46,12 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -79,6 +84,10 @@ android {
 
 roborazzi {
     outputDir.set(layout.buildDirectory.dir("outputs/roborazzi"))
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {

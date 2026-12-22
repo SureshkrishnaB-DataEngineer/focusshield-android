@@ -79,7 +79,8 @@ fun SettingsScreen(
     onOpenBatteryOptimizationSettings: () -> Unit = {},
     onOpenAppInfoSettings: () -> Unit = {},
     onExportBackupClick: () -> Unit = {},
-    onRestoreBackupClick: () -> Unit = {}
+    onRestoreBackupClick: () -> Unit = {},
+    onOpenPrivacyPolicy: () -> Unit = {}
 ) {
     when (val loadState = uiState.loadState) {
         SettingsLoadState.Loading -> {
@@ -220,7 +221,10 @@ fun SettingsScreen(
                 }
 
                 item(key = "about_card") {
-                    AboutPrivacyCard(appVersionName = uiState.appVersionName)
+                    AboutPrivacyCard(
+                        appVersionName = uiState.appVersionName,
+                        onOpenPrivacyPolicy = onOpenPrivacyPolicy
+                    )
                 }
             }
         }
@@ -704,7 +708,10 @@ private fun ThemeChip(
 }
 
 @Composable
-private fun AboutPrivacyCard(appVersionName: String) {
+private fun AboutPrivacyCard(
+    appVersionName: String,
+    onOpenPrivacyPolicy: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -779,6 +786,10 @@ private fun AboutPrivacyCard(appVersionName: String) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            TextButton(onClick = onOpenPrivacyPolicy) {
+                Text(stringResource(R.string.settings_privacy_policy_action))
             }
         }
     }

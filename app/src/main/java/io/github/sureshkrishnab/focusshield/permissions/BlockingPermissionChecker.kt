@@ -133,6 +133,11 @@ object PermissionSettingsNavigator {
         launchFirstAvailable(context, intents)
     }
 
+    fun openUrl(context: Context, url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        launchFirstAvailable(context, listOf(intent))
+    }
+
     private fun launchFirstAvailable(context: Context, intents: List<Intent>) {
         for (intent in intents) {
             if (context !is Activity) {

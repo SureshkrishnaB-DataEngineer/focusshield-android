@@ -1,9 +1,5 @@
 package io.github.sureshkrishnab.focusshield.repositories
 
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import io.github.sureshkrishnab.focusshield.models.AppCatalogRules
 import io.github.sureshkrishnab.focusshield.models.AppCategory
 import io.github.sureshkrishnab.focusshield.models.BlockingPermissionsState
@@ -125,97 +121,5 @@ class InMemoryFocusAppsRepository(
                 isBlocked = false
             )
         )
-    }
-}
-
-class InstalledFocusAppsRepository(
-    context: Context
-) : FocusAppsRepository {
-
-    private val appContext = context.applicationContext
-    private val blockedOverrides = mutableMapOf<String, Boolean>()
-
-    private val _apps = MutableStateFlow<List<FocusApp>>(emptyList())
-    override val apps: StateFlow<List<FocusApp>> = _apps.asStateFlow()
-
-    private val _permissionsState = MutableStateFlow(BlockingPermissionsState())
-    override val permissionsState: StateFlow<BlockingPermissionsState> = _permissionsState.asStateFlow()
-
-    init {
-        refreshApps()
-    }
-
-    override fun toggleAppBlocked(packageName: String) {
-        _apps.update { current ->
-            current.map { app ->
-                if (app.packageName == packageName) {
-                    val nextBlocked = !app.isBlocked
-                    blockedOverrides[packageName] = nextBlocked
-                    app.copy(isBlocked = nextBlocked)
-                } else {
-                    app
-                }
-            }
-        }
-    }
-
-    override fun setPopularAppsBlocked(blocked: Boolean) {
-        _apps.update { current ->
-            current.map { app ->
-                if (app.isPopular) {
-                    blockedOverrides[app.packageName] = blocked
-                    app.copy(isBlocked = blocked)
-                } else {
-                    app
-                }
-            }
-        }
-    }
-
-    override fun refreshApps() {
-        val installed = loadInstalledLauncherApps()
-        _apps.value = if (installed.isNotEmpty()) {
-            installed
-        } else {
-            InMemoryFocusAppsRepository.defaultSampleApps()
-        }
-    }
-
-    private fun loadInstalledLauncherApps(): List<FocusApp> {
-        return runCatching {
-            val pm = appContext.packageManager
-            val launcherIntent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            }
-            val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentActivities(
-                    launcherIntent,
-                    PackageManager.ResolveInfoFlags.of(0L)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.queryIntentActivities(launcherIntent, 0)
-            }
-
-            resolveInfos
-                .mapNotNull { info ->
-                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                    if (AppCatalogRules.isExcluded(pkg, appContext.packageName)) {
-                        return@mapNotNull null
-                    }
-                    val label = info.loadLabel(pm).toString().trim().ifEmpty { pkg }
-                    val popular = AppCatalogRules.isPopular(pkg)
-                    val blocked = blockedOverrides[pkg] ?: popular
-                    FocusApp(
-                        packageName = pkg,
-                        displayName = label,
-                        category = AppCatalogRules.categoryFor(pkg),
-                        isPopular = popular,
-                        isBlocked = blocked
-                    )
-                }
-                .distinctBy { it.packageName }
-                .sortedBy { it.displayName.lowercase() }
-        }.getOrDefault(emptyList())
     }
 }

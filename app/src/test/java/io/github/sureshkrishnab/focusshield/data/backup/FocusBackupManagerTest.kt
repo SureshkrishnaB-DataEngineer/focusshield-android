@@ -114,6 +114,7 @@ class FocusBackupManagerTest {
             taskDao = database.taskDao(),
             blockedAppDao = database.blockedAppDao(),
             settingsRepository = settingsRepository,
+            database = database,
             onDataRestored = { restoredCallbackCount += 1 }
         )
 
@@ -137,5 +138,30 @@ class FocusBackupManagerTest {
         assertEquals(listOf("com.instagram.android"), database.blockedAppDao().getBlockedPackageNames())
         assertEquals(AppThemeMode.DARK, settingsRepository.settings.value.themeMode)
         assertEquals(60, settingsRepository.settings.value.defaultDurationMinutes)
+    }
+
+    @Test
+    fun serializer_rejectsOversizedBackupAndFiltersExcludedPackages() {
+        val oversized = "a".repeat(FocusBackupPayload.MAX_BACKUP_BYTES + 10)
+        assertTrue(oversized.byteInputStream().use {
+            runCatching { FocusBackupSerializer.readUtf8Bounded(it) }.isFailure
+        })
+
+        val payload = FocusBackupPayload(
+            exportedAtMillis = 1_700_000_000_000L,
+            tasks = emptyList(),
+            blockedPackages = setOf(
+                "com.instagram.android",
+                "com.android.settings",
+                "com.custom.launcher"
+            ),
+            settings = FocusSettings()
+        )
+        val decoded = FocusBackupSerializer.decode(
+            json = FocusBackupSerializer.encode(payload),
+            additionalExcludedPackages = setOf("com.custom.launcher")
+        ).getOrThrow()
+
+        assertEquals(setOf("com.instagram.android"), decoded.blockedPackages)
     }
 }

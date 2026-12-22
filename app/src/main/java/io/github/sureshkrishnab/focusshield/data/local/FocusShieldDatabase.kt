@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         BlockedAppEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class FocusShieldDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao

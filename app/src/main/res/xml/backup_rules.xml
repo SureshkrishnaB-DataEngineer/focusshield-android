@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude ephemeral pause/counter and alarm schedule state from Android Auto Backup (API 29-30) -->
+    <exclude domain="sharedpref" path="focusshield_runtime_state.xml" />
+    <exclude domain="sharedpref" path="focusshield_alarm_schedule.xml" />
+</full-backup-content>
