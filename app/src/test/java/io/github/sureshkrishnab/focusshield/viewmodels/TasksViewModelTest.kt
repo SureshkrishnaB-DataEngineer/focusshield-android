@@ -168,4 +168,19 @@ class TasksViewModelTest {
 
         assertEquals(FocusBannerState.None, vm.uiState.value.bannerState)
     }
+
+    @Test
+    fun clearCompletedTasks_removesOnlyCompletedTasks() {
+        val activeTask = FocusTask(1L, "Keep working", fixedNow + 20 * minuteMs, isCompleted = false)
+        val doneA = FocusTask(2L, "Done A", fixedNow - 20 * minuteMs, isCompleted = true)
+        val doneB = FocusTask(3L, "Done B", fixedNow - 10 * minuteMs, isCompleted = true)
+        val vm = createViewModel(listOf(activeTask, doneA, doneB))
+
+        val cleared = vm.clearCompletedTasks()
+
+        assertEquals(2, cleared)
+        assertEquals(1, vm.uiState.value.upcomingTasks.size)
+        assertEquals(activeTask.id, vm.uiState.value.upcomingTasks.first().id)
+        assertTrue(vm.uiState.value.completedTasks.isEmpty())
+    }
 }

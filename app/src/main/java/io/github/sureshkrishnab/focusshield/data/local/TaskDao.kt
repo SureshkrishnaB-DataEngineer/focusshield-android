@@ -29,6 +29,12 @@ interface TaskDao {
     )
     suspend fun toggleCompleted(taskId: Long)
 
+    @Query("UPDATE focus_tasks SET isCompleted = 1 WHERE id = :taskId")
+    suspend fun markCompleted(taskId: Long)
+
     @Query("DELETE FROM focus_tasks WHERE id = :taskId")
     suspend fun deleteById(taskId: Long)
+
+    @Query("DELETE FROM focus_tasks WHERE isCompleted = 1")
+    suspend fun deleteCompletedTasks(): Int
 }

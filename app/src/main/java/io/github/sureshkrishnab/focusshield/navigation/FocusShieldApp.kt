@@ -1,7 +1,10 @@
 package io.github.sureshkrishnab.focusshield.navigation
 
+import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -26,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,8 +42,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
+import io.github.sureshkrishnab.focusshield.blocking.FocusScheduleCoordinator
 import io.github.sureshkrishnab.focusshield.data.local.FocusShieldDatabase
+import io.github.sureshkrishnab.focusshield.data.local.SharedPreferencesFocusRuntimeStateStore
 import io.github.sureshkrishnab.focusshield.models.AppThemeMode
+import io.github.sureshkrishnab.focusshield.models.FocusShieldFormatter
 import io.github.sureshkrishnab.focusshield.models.FocusShieldPhase
 import io.github.sureshkrishnab.focusshield.models.FocusState
 import io.github.sureshkrishnab.focusshield.permissions.AndroidBlockingPermissionChecker
@@ -57,6 +64,7 @@ import io.github.sureshkrishnab.focusshield.viewmodels.FocusShieldViewModel
 import io.github.sureshkrishnab.focusshield.viewmodels.SettingsViewModel
 import io.github.sureshkrishnab.focusshield.viewmodels.TasksViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class FocusDestination(
     @StringRes val labelResId: Int,
@@ -78,21 +86,30 @@ fun FocusShieldApp(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
+    val coordinator = remember(appContext) { FocusScheduleCoordinator.getInstance(appContext) }
+    val runtimeStateStore = remember(appContext) { SharedPreferencesFocusRuntimeStateStore(appContext) }
+    val coroutineScope = rememberCoroutineScope()
 
     val resolvedTasksViewModel: TasksViewModel = tasksViewModel ?: viewModel(
-        factory = remember(appContext) {
+        factory = remember(appContext, coordinator) {
             val database = FocusShieldDatabase.getInstance(appContext)
-            TasksViewModel.factory(RoomTaskRepository(database.taskDao()))
+            TasksViewModel.factory(
+                RoomTaskRepository(
+                    taskDao = database.taskDao(),
+                    onTasksChanged = { coordinator.syncScheduleAsync() }
+                )
+            )
         }
     )
 
     val resolvedFocusAppsViewModel: FocusAppsViewModel = focusAppsViewModel ?: viewModel(
-        factory = remember(appContext) {
+        factory = remember(appContext, coordinator) {
             val database = FocusShieldDatabase.getInstance(appContext)
             FocusAppsViewModel.factory(
                 RoomFocusAppsRepository(
                     context = appContext,
-                    blockedAppDao = database.blockedAppDao()
+                    blockedAppDao = database.blockedAppDao(),
+                    onBlockedAppsChanged = { coordinator.syncScheduleAsync() }
                 )
             )
         }
@@ -115,15 +132,25 @@ fun FocusShieldApp(
     }
 
     val resolvedSettingsViewModel: SettingsViewModel = settingsViewModel ?: viewModel(
-        factory = remember(appContext, appVersionName) {
+        factory = remember(appContext, appVersionName, runtimeStateStore) {
             val permissionChecker = AndroidBlockingPermissionChecker(appContext)
             SettingsViewModel.factory(
                 repository = SharedPreferencesSettingsRepository(appContext),
                 permissionChecker = { permissionChecker.checkPermissions() },
-                appVersionName = appVersionName
+                appVersionName = appVersionName,
+                blockedTodayCountProvider = { runtimeStateStore.getBlockedTodayCount() }
             )
         }
     )
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        resolvedSettingsViewModel.refreshPermissions()
+        if (granted) {
+            coordinator.syncScheduleAsync()
+        }
+    }
 
     val tasksUiState by resolvedTasksViewModel.uiState.collectAsStateWithLifecycle()
     val focusAppsUiState by resolvedFocusAppsViewModel.uiState.collectAsStateWithLifecycle()
@@ -131,6 +158,7 @@ fun FocusShieldApp(
     val focusShieldUiState by focusShieldViewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableStateOf(FocusDestination.TASKS) }
+    var notificationPromptAttempted by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val sampleBlockedApp = focusAppsUiState.popularApps.firstOrNull { it.isBlocked }
@@ -139,10 +167,11 @@ fun FocusShieldApp(
         ?: focusAppsUiState.otherApps.firstOrNull()
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, resolvedSettingsViewModel) {
+    DisposableEffect(lifecycleOwner, resolvedSettingsViewModel, coordinator) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 resolvedSettingsViewModel.refreshPermissions()
+                coordinator.syncScheduleAsync()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -152,10 +181,12 @@ fun FocusShieldApp(
     }
 
     if (enableAutoRefresh) {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(coordinator) {
+            coordinator.syncScheduleAsync()
             while (true) {
                 delay(30_000L)
                 resolvedTasksViewModel.refreshClock()
+                resolvedSettingsViewModel.refreshPermissions()
             }
         }
     }
@@ -203,10 +234,26 @@ fun FocusShieldApp(
                     }
                 },
                 onHoldProgressUpdate = { elapsed ->
+                    val wasActive = focusShieldUiState.phase == FocusShieldPhase.ACTIVE
+                    val isPreview = focusShieldUiState.session?.isPreviewMode == true
                     focusShieldViewModel.updateHoldElapsed(elapsed)
+                    val isNowPaused = focusShieldViewModel.uiState.value.phase == FocusShieldPhase.PAUSED
+                    if (wasActive && isNowPaused && !isPreview) {
+                        val pauseUntil = System.currentTimeMillis() +
+                            FocusShieldFormatter.EMERGENCY_PAUSE_DURATION_MS
+                        runtimeStateStore.setEmergencyPauseUntilMillis(pauseUntil)
+                        coordinator.syncScheduleAsync()
+                    }
                 },
                 onCancelHold = { focusShieldViewModel.cancelHold() },
-                onResumeFocusNow = { focusShieldViewModel.resumeFocusEarly() },
+                onResumeFocusNow = {
+                    val isPreview = focusShieldUiState.session?.isPreviewMode == true
+                    focusShieldViewModel.resumeFocusEarly()
+                    if (!isPreview) {
+                        runtimeStateStore.clearEmergencyPause()
+                        coordinator.syncScheduleAsync()
+                    }
+                },
                 modifier = modifier
             )
         } else {
@@ -295,6 +342,20 @@ fun FocusShieldApp(
                                     )
                                 }
                             },
+                            onClearCompletedTasks = {
+                                val cleared = resolvedTasksViewModel.clearCompletedTasks()
+                                if (cleared > 0) {
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = context.getString(
+                                                R.string.tasks_cleared_completed_snackbar,
+                                                cleared
+                                            ),
+                                            duration = SnackbarDuration.Short
+                                        )
+                                    }
+                                }
+                            },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -332,6 +393,23 @@ fun FocusShieldApp(
                             },
                             onOpenOverlaySettings = {
                                 PermissionSettingsNavigator.openOverlayPermissionSettings(context)
+                            },
+                            onRequestNotificationPermission = {
+                                if (
+                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    !settingsUiState.permissionsState.hasNotificationPermission &&
+                                    !notificationPromptAttempted
+                                ) {
+                                    notificationPromptAttempted = true
+                                    notificationPermissionLauncher.launch(
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    )
+                                } else {
+                                    PermissionSettingsNavigator.openNotificationSettings(context)
+                                }
+                            },
+                            onOpenBatteryOptimizationSettings = {
+                                PermissionSettingsNavigator.openBatteryOptimizationSettings(context)
                             },
                             onSelectLeadMinutes = { minutes ->
                                 resolvedSettingsViewModel.setDefaultLeadMinutes(minutes)

@@ -160,6 +160,29 @@
     <string name="shield_completed_subtitle">Nice work staying focused. Your apps are now unblocked.</string>
     <string name="shield_back_to_tasks">Back to Tasks</string>
 
+    <!-- Live Protection Notification -->
+    <string name="notification_channel_name">FocusShield Protection</string>
+    <string name="notification_channel_desc">Shows a calm status notification while Focus Mode is actively protecting a scheduled task.</string>
+    <string name="notification_focus_active_title">FocusShield is active</string>
+    <string name="notification_focus_active_body">Protecting your focus during this task.</string>
+    <string name="notification_focus_active_body_minutes">Protecting your focus · %1$d min left</string>
+
+    <!-- Notifications & Battery Helpers -->
+    <string name="settings_perm_notifications_title">Protection Notifications</string>
+    <string name="settings_perm_notifications_desc">Lets Android show a calm status notification while FocusShield monitors an active focus window.</string>
+    <string name="settings_perm_battery_title">Battery Optimization</string>
+    <string name="settings_perm_battery_desc">Allow unrestricted background battery so focus alarms and blocking stay reliable.</string>
+    <string name="settings_perm_battery_unrestricted">Unrestricted</string>
+    <string name="settings_perm_battery_optimized">Optimized</string>
+    <string name="settings_perm_battery_action">Open battery settings</string>
+    <string name="settings_blocked_today_zero">0 distractions blocked today</string>
+    <string name="settings_blocked_today_one">1 distraction blocked today</string>
+    <string name="settings_blocked_today_many">%1$d distractions blocked today</string>
+
+    <!-- Tasks Polish -->
+    <string name="tasks_clear_completed">Clear completed</string>
+    <string name="tasks_cleared_completed_snackbar">Cleared %1$d completed tasks</string>
+
     <!-- Shared Actions -->
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>

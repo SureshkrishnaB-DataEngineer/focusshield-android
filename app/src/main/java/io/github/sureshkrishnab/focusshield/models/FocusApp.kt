@@ -18,7 +18,9 @@ data class FocusApp(
 
 data class BlockingPermissionsState(
     val hasUsageAccess: Boolean = false,
-    val hasOverlayPermission: Boolean = false
+    val hasOverlayPermission: Boolean = false,
+    val hasNotificationPermission: Boolean = true,
+    val isIgnoringBatteryOptimizations: Boolean = false
 ) {
     val isReady: Boolean
         get() = hasUsageAccess && hasOverlayPermission

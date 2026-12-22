@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 class RoomFocusAppsRepository(
     context: Context,
     private val blockedAppDao: BlockedAppDao,
-    private val ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val onBlockedAppsChanged: () -> Unit = {}
 ) : FocusAppsRepository {
 
     private data class InstalledAppInfo(
@@ -81,6 +82,7 @@ class RoomFocusAppsRepository(
                     isBlocked = nextBlocked
                 )
             )
+            onBlockedAppsChanged()
         }
     }
 
@@ -105,6 +107,7 @@ class RoomFocusAppsRepository(
                     )
                 }
             )
+            onBlockedAppsChanged()
         }
     }
 
