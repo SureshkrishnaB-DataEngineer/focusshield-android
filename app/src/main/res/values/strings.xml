@@ -192,6 +192,22 @@
     <string name="settings_backup_export_error">Could not save backup file.</string>
     <string name="settings_backup_restore_success">Restored %1$d tasks and %2$d blocked apps</string>
     <string name="settings_backup_restore_error">Could not restore backup. Check that the file is a valid FocusShield backup.</string>
+    <string name="settings_backup_restore_confirm_title">Replace current data?</string>
+    <string name="settings_backup_restore_confirm_body">This will replace your current tasks and blocked apps with %1$d tasks and %2$d blocked apps from the backup file.</string>
+    <string name="settings_backup_restore_confirm_action">Restore</string>
+    <string name="settings_privacy_policy_action">View Privacy Policy</string>
+
+    <!-- Prominent Disclosure Dialogs (Google Play Policy) -->
+    <string name="disclosure_usage_title">Usage Access Disclosure</string>
+    <string name="disclosure_usage_body">FocusShield accesses Usage Access (the package name of the app currently open on screen) only during active, user-scheduled focus windows so it can detect and pause apps you selected to block.\n\nAll processing happens strictly on your device. FocusShield has no internet permission and never collects, stores long-term, logs, or shares your app usage data.</string>
+    <string name="disclosure_overlay_title">Display Over Other Apps Disclosure</string>
+    <string name="disclosure_overlay_body">FocusShield uses Display Over Other Apps to launch the calm, full-screen Focus Shield screen whenever you open a blocked app during an active focus window.\n\nThis permission is never used for ads, pop-ups outside focus windows, or tracking.</string>
+    <string name="disclosure_agree">Agree</string>
+    <string name="disclosure_not_now">Not now</string>
+
+    <!-- Tasks Permission Warning -->
+    <string name="tasks_permission_warning_title">Blocking paused — permissions needed</string>
+    <string name="tasks_permission_warning_body">Turn on Usage Access and Display Over Other Apps in Settings so scheduled tasks can block distractions automatically.</string>
 
     <!-- Tasks Polish -->
     <string name="tasks_clear_completed">Clear completed</string>

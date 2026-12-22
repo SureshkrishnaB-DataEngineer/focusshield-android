@@ -10,6 +10,7 @@ import io.github.sureshkrishnab.focusshield.models.AppCatalogRules
 import io.github.sureshkrishnab.focusshield.models.AppCategory
 import io.github.sureshkrishnab.focusshield.models.BlockingPermissionsState
 import io.github.sureshkrishnab.focusshield.models.FocusApp
+import io.github.sureshkrishnab.focusshield.permissions.SystemProtectedPackagesResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -147,10 +148,11 @@ class RoomFocusAppsRepository(
                 pm.queryIntentActivities(launcherIntent, 0)
             }
 
+            val protectedPackages = SystemProtectedPackagesResolver.resolve(appContext)
             resolveInfos
                 .mapNotNull { info ->
                     val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                    if (AppCatalogRules.isExcluded(pkg, appContext.packageName)) {
+                    if (AppCatalogRules.isExcluded(pkg, appContext.packageName, protectedPackages)) {
                         return@mapNotNull null
                     }
                     val label = info.loadLabel(pm).toString().trim().ifEmpty { pkg }

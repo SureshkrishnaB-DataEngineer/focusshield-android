@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sureshkrishnab.focusshield.R
 import io.github.sureshkrishnab.focusshield.blocking.FocusScheduleCoordinator
 import io.github.sureshkrishnab.focusshield.data.backup.FocusBackupManager
+import io.github.sureshkrishnab.focusshield.data.backup.FocusBackupPayload
 import io.github.sureshkrishnab.focusshield.data.local.FocusShieldDatabase
 import io.github.sureshkrishnab.focusshield.data.local.SharedPreferencesFocusRuntimeStateStore
 import io.github.sureshkrishnab.focusshield.models.AppThemeMode
@@ -161,11 +164,15 @@ fun FocusShieldApp(
             taskDao = database.taskDao(),
             blockedAppDao = database.blockedAppDao(),
             settingsRepository = settingsRepository,
+            database = database,
             onDataRestored = { coordinator.syncScheduleAsync() }
         )
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingRestorePayload by remember { mutableStateOf<FocusBackupPayload?>(null) }
+    var showUsageDisclosure by remember { mutableStateOf(false) }
+    var showOverlayDisclosure by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -187,22 +194,18 @@ fun FocusShieldApp(
     ) { uri ->
         if (uri != null) {
             coroutineScope.launch {
-                val result = backupManager.restoreFromUri(uri)
-                val message = result.fold(
-                    onSuccess = { restored ->
-                        resolvedSettingsViewModel.retryLoad()
-                        resolvedTasksViewModel.refreshClock()
-                        context.getString(
-                            R.string.settings_backup_restore_success,
-                            restored.restoredTasksCount,
-                            restored.restoredBlockedAppsCount
-                        )
+                val preview = backupManager.previewRestoreFromUri(uri)
+                preview.fold(
+                    onSuccess = { payload ->
+                        pendingRestorePayload = payload
                     },
                     onFailure = {
-                        context.getString(R.string.settings_backup_restore_error)
+                        snackbarHostState.showSnackbar(
+                            message = context.getString(R.string.settings_backup_restore_error),
+                            duration = SnackbarDuration.Short
+                        )
                     }
                 )
-                snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
             }
         }
     }
@@ -410,6 +413,9 @@ fun FocusShieldApp(
                                     }
                                 }
                             },
+                            showPermissionWarning = !settingsUiState.permissionsState.isReady &&
+                                tasksUiState.upcomingTasks.any { it.isFocusEnabled },
+                            onOpenSettingsClick = { selectedTab = FocusDestination.SETTINGS },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -443,10 +449,18 @@ fun FocusShieldApp(
                         SettingsScreen(
                             uiState = settingsUiState,
                             onOpenUsageAccessSettings = {
-                                PermissionSettingsNavigator.openUsageAccessSettings(context)
+                                if (settingsUiState.permissionsState.hasUsageAccess) {
+                                    PermissionSettingsNavigator.openUsageAccessSettings(context)
+                                } else {
+                                    showUsageDisclosure = true
+                                }
                             },
                             onOpenOverlaySettings = {
-                                PermissionSettingsNavigator.openOverlayPermissionSettings(context)
+                                if (settingsUiState.permissionsState.hasOverlayPermission) {
+                                    PermissionSettingsNavigator.openOverlayPermissionSettings(context)
+                                } else {
+                                    showOverlayDisclosure = true
+                                }
                             },
                             onRequestNotificationPermission = {
                                 if (
@@ -474,6 +488,12 @@ fun FocusShieldApp(
                             onRestoreBackupClick = {
                                 restoreBackupLauncher.launch(
                                     arrayOf("application/json", "text/plain", "*/*")
+                                )
+                            },
+                            onOpenPrivacyPolicy = {
+                                PermissionSettingsNavigator.openUrl(
+                                    context = context,
+                                    url = PRIVACY_POLICY_URL
                                 )
                             },
                             onSelectLeadMinutes = { minutes ->
@@ -508,6 +528,104 @@ fun FocusShieldApp(
                 }
             }
         }
+
+        val pendingPayload = pendingRestorePayload
+        if (pendingPayload != null) {
+            AlertDialog(
+                onDismissRequest = { pendingRestorePayload = null },
+                title = { Text(stringResource(R.string.settings_backup_restore_confirm_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.settings_backup_restore_confirm_body,
+                            pendingPayload.tasks.size,
+                            pendingPayload.blockedPackages.size
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingRestorePayload = null
+                            coroutineScope.launch {
+                                val result = backupManager.restorePayload(pendingPayload)
+                                val message = result.fold(
+                                    onSuccess = { restored ->
+                                        resolvedSettingsViewModel.retryLoad()
+                                        resolvedTasksViewModel.refreshClock()
+                                        context.getString(
+                                            R.string.settings_backup_restore_success,
+                                            restored.restoredTasksCount,
+                                            restored.restoredBlockedAppsCount
+                                        )
+                                    },
+                                    onFailure = {
+                                        context.getString(R.string.settings_backup_restore_error)
+                                    }
+                                )
+                                snackbarHostState.showSnackbar(
+                                    message = message,
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.settings_backup_restore_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingRestorePayload = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
+
+        if (showUsageDisclosure) {
+            AlertDialog(
+                onDismissRequest = { showUsageDisclosure = false },
+                title = { Text(stringResource(R.string.disclosure_usage_title)) },
+                text = { Text(stringResource(R.string.disclosure_usage_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showUsageDisclosure = false
+                            PermissionSettingsNavigator.openUsageAccessSettings(context)
+                        }
+                    ) {
+                        Text(stringResource(R.string.disclosure_agree))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showUsageDisclosure = false }) {
+                        Text(stringResource(R.string.disclosure_not_now))
+                    }
+                }
+            )
+        }
+
+        if (showOverlayDisclosure) {
+            AlertDialog(
+                onDismissRequest = { showOverlayDisclosure = false },
+                title = { Text(stringResource(R.string.disclosure_overlay_title)) },
+                text = { Text(stringResource(R.string.disclosure_overlay_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showOverlayDisclosure = false
+                            PermissionSettingsNavigator.openOverlayPermissionSettings(context)
+                        }
+                    ) {
+                        Text(stringResource(R.string.disclosure_agree))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showOverlayDisclosure = false }) {
+                        Text(stringResource(R.string.disclosure_not_now))
+                    }
+                }
+            )
+        }
     }
 
     when (settingsUiState.settings.themeMode) {
@@ -516,3 +634,6 @@ fun FocusShieldApp(
         AppThemeMode.DARK -> FocusShieldTheme(darkTheme = true, content = appContent)
     }
 }
+
+private const val PRIVACY_POLICY_URL =
+    "https://github.com/SureshkrishnaB-DataEngineer/focusshield-android/blob/main/PRIVACY_POLICY.md"

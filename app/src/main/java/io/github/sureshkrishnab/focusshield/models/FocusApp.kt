@@ -78,9 +78,12 @@ object AppCatalogRules {
 
     fun isExcluded(
         packageName: String,
-        ownPackageName: String = DEFAULT_OWN_PACKAGE
+        ownPackageName: String = DEFAULT_OWN_PACKAGE,
+        additionalExcludedPackages: Set<String> = emptySet()
     ): Boolean {
-        return packageName == ownPackageName || packageName in excludedPackages
+        return packageName == ownPackageName ||
+            packageName in excludedPackages ||
+            packageName in additionalExcludedPackages
     }
 
     fun isPopular(packageName: String): Boolean {

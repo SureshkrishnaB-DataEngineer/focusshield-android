@@ -87,7 +87,7 @@ class SettingsViewModel(
     }
 
     companion object {
-        const val DEFAULT_VERSION_NAME = "0.8.0"
+        const val DEFAULT_VERSION_NAME = "0.9.0"
 
         fun factory(
             repository: SettingsRepository,

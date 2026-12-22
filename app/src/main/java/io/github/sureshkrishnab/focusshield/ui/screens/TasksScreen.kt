@@ -17,10 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,7 +59,9 @@ fun TasksScreen(
     defaultDurationMinutes: Int = FocusWindowCalculator.DEFAULT_DURATION_MINUTES,
     defaultFocusEnabled: Boolean = true,
     onActiveBannerClick: (() -> Unit)? = null,
-    onClearCompletedTasks: (() -> Unit)? = null
+    onClearCompletedTasks: (() -> Unit)? = null,
+    showPermissionWarning: Boolean = false,
+    onOpenSettingsClick: (() -> Unit)? = null
 ) {
     when (val loadState = uiState.loadState) {
         TasksLoadState.Loading -> {
@@ -139,6 +143,12 @@ fun TasksScreen(
                         isOfflineMode = uiState.isOfflineMode,
                         onActiveBannerClick = onActiveBannerClick
                     )
+                }
+
+                if (showPermissionWarning && onOpenSettingsClick != null) {
+                    item(key = "permission_warning") {
+                        TasksPermissionWarningCard(onOpenSettingsClick = onOpenSettingsClick)
+                    }
                 }
 
                 if (uiState.isEmpty) {
@@ -271,6 +281,49 @@ private fun EmptyTasksCard(onAddTaskClick: () -> Unit) {
             Spacer(modifier = Modifier.height(4.dp))
             Button(onClick = onAddTaskClick) {
                 Text(stringResource(R.string.tasks_empty_action))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TasksPermissionWarningCard(
+    onOpenSettingsClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.tasks_permission_warning_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Text(
+                text = stringResource(R.string.tasks_permission_warning_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            FilledTonalButton(onClick = onOpenSettingsClick) {
+                Text(stringResource(R.string.focus_apps_permission_action))
             }
         }
     }
